@@ -16,6 +16,9 @@ pref("nimbus.rollouts.enabled", false, locked);
 pref("nimbus.telemetry.targetingContextEnabled", false, locked);
 
 // Address bar and new tab placements.
+// Use an empty start surface until the local new tab page is ready.
+pref("browser.startup.homepage", "about:blank");
+pref("browser.newtabpage.enabled", false);
 pref("browser.urlbar.suggest.quicksuggest.sponsored", false, locked);
 pref("browser.urlbar.quicksuggest.online.enabled", false, locked);
 pref("browser.urlbar.sponsoredTopSites", false, locked);
