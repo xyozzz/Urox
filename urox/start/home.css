@@ -1,8 +1,20 @@
 :root {
   color-scheme: dark;
   font: menu;
-  color: #fff;
-  background: #5b5c63;
+  --page: #5b5c63;
+  --text: #fff;
+  --tile: #a0a1a8;
+  --card: #3b3b3f;
+  --field: #222;
+  --accent: #6b6ff2;
+  --dim: 0;
+  color: var(--text);
+  background: var(--page);
+}
+
+:root[data-image] {
+  background: linear-gradient(rgb(0 0 0 / var(--dim)), rgb(0 0 0 / var(--dim))),
+    var(--image) center / cover no-repeat fixed var(--page);
 }
 
 [hidden] { display: none !important; }
@@ -18,11 +30,10 @@ body {
   align-items: center;
 }
 
-time {
+#clock {
   position: absolute;
   top: 20px;
   left: 34px;
-  color: #f0f0f2;
   font-size: 58px;
   font-weight: 500;
   line-height: 1.4;
@@ -41,7 +52,7 @@ button {
 
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
 svg.solid { fill: currentColor; stroke: none; }
-:focus-visible { outline: 2px solid #6b6ff2; outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 main { width: min(100%, 720px); }
 
@@ -55,7 +66,7 @@ nav {
 nav a, #add {
   display: block;
   width: 56px;
-  color: #fff;
+  color: var(--text);
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
@@ -74,12 +85,12 @@ nav a, #add {
   height: 56px;
   margin-bottom: 9px;
   border-radius: 14px;
-  background: #a0a1a8;
+  background: var(--tile);
 }
 
 .tile svg { width: 32px; height: 32px; }
 #add svg { width: 26px; height: 26px; }
-a:hover .tile, #add:hover .tile { background: #b0b1b8; }
+a:hover .tile, #add:hover .tile { filter: brightness(1.1); }
 
 .site { position: relative; }
 
@@ -107,13 +118,13 @@ a:hover .tile, #add:hover .tile { background: #b0b1b8; }
   margin: 33px auto 24px;
   padding: 0 15px;
   border-radius: 10px;
-  background: #222;
-  color: #a0a1a8;
+  background: var(--field);
+  color: var(--text);
   box-shadow: 0 4px 10px rgb(0 0 0 / 30%);
 }
 
-#search:focus-within { outline: 2px solid #6b6ff2; }
-#search svg { width: 17px; height: 17px; flex: none; }
+#search:focus-within { outline: 2px solid var(--accent); }
+#search svg { width: 17px; height: 17px; flex: none; opacity: 0.65; }
 
 #search input {
   flex: 1;
@@ -121,11 +132,11 @@ a:hover .tile, #add:hover .tile { background: #b0b1b8; }
   border: 0;
   outline: none;
   background: none;
-  color: #fff;
+  color: var(--text);
   font-size: 14px;
 }
 
-input::placeholder { color: #8b8b8f; opacity: 1; }
+input::placeholder { color: inherit; opacity: 0.55; }
 
 #settings {
   position: absolute;
@@ -142,8 +153,7 @@ input::placeholder { color: #8b8b8f; opacity: 1; }
   margin-top: auto;
   padding: 15px 16px;
   border-radius: 16px;
-  background: #3b3b3f;
-  color: #fff;
+  background: var(--card);
 }
 
 h2 { margin: 0; font-size: 12px; line-height: 20px; }
@@ -165,7 +175,7 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / 45%); }
 dialog label { display: block; margin-top: 12px; font-size: 12px; }
 
-dialog input {
+dialog :is(input:not([type="checkbox"], [type="color"], [type="range"]), textarea, select) {
   display: block;
   width: 100%;
   box-sizing: border-box;
@@ -181,11 +191,75 @@ dialog p { min-height: 16px; margin: 8px 0; font-size: 12px; }
 dialog form > div { display: flex; justify-content: flex-end; gap: 8px; }
 dialog form button { padding: 7px 16px; border-radius: 8px; background: #5b5c63; }
 
+#widgets {
+  width: min(100%, 720px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+  margin: 8px 0 24px;
+}
+
+.widget {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.widget.wide { grid-column: 1 / -1; }
+.widget h2 { margin-bottom: 6px; overflow-wrap: anywhere; }
+.widget strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.widget a { display: block; color: inherit; font-size: 13px; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.widget iframe { display: block; width: 100%; border: 0; background: none; }
+.widget textarea {
+  width: 100%;
+  min-height: 90px;
+  box-sizing: border-box;
+  border: 0;
+  padding: 0;
+  resize: vertical;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Fixed colours, so the panel stays readable with any page colours. */
+#panel {
+  width: min(100vw, 330px);
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  box-sizing: border-box;
+  margin: 0 0 0 auto;
+  padding: 18px 20px;
+  border-radius: 14px 0 0 14px;
+  font-size: 13px;
+}
+
+#panel::backdrop { background: none; }
+#panel header { display: flex; justify-content: space-between; align-items: center; }
+#panel header h2 { font-size: 16px; }
+#panel header button { font-size: 22px; line-height: 22px; }
+#panel h3 { margin: 20px 0 6px; font-size: 13px; }
+#panel hr { margin: 20px 0; border: 0; border-top: 1px solid #5b5c63; }
+dialog label.row { display: flex; justify-content: space-between; align-items: center; min-height: 30px; margin: 0; font-size: 13px; }
+dialog label.sub { padding-inline-start: 16px; }
+dialog input:is([type="checkbox"], [type="range"]) { accent-color: #6b6ff2; }
+dialog input[type="color"] { width: 40px; height: 24px; padding: 0; border: 0; background: none; }
+#panel .hint { min-height: 0; color: #c4c4c8; }
+.buttons { display: flex; gap: 8px; margin-top: 6px; }
+#panel .buttons button { padding: 7px 12px; border-radius: 8px; background: #5b5c63; }
+#widget-list { margin: 0; padding: 0; list-style: none; }
+#widget-list li { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+#widget-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 @media (max-width: 760px) {
-  time { position: static; margin: -14px 0 12px; }
+  #clock { position: static; margin: -14px 0 12px; }
 }
 
 @media (forced-colors: active) {
-  .tile, #search, #stats, dialog, dialog input, dialog form button { border: 1px solid; }
+  .tile, #search, #stats, .widget, dialog, dialog input, dialog form button { border: 1px solid; }
   :focus-visible, #search:focus-within { outline-color: Highlight; }
 }

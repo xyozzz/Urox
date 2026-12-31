@@ -125,8 +125,7 @@ def check_menu(client, screenshot):
             """))
             assert client.execute_script("""
                 const form = document.querySelector("form");
-                return form.action == "https://duckduckgo.com/" &&
-                       form.elements.q.type == "search" &&
+                return form.elements.q.type == "search" &&
                        document.links.length == 1 &&
                        document.querySelectorAll("img, iframe").length == 0 &&
                        performance.getEntriesByType("resource").every(r =>
@@ -136,7 +135,7 @@ def check_menu(client, screenshot):
         client.find_element("id", "add").click()
         client.find_element("id", "site-name").send_keys("Example")
         client.find_element("id", "site-url").send_keys("example.com")
-        client.find_element("css selector", "dialog button[type=submit]").click()
+        client.find_element("css selector", "#site-dialog button[type=submit]").click()
         client.navigate("about:home")
         wait.until(lambda c: c.execute_script("""
             return document.links[1]?.href == "https://example.com/";

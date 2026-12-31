@@ -7,6 +7,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
+  UroxHome: "chrome://branding/content/UroxHome.sys.mjs",
 });
 
 // A mapping of loaded new tab pages, where the mapping is:
@@ -61,46 +62,39 @@ export class AboutNewTabParent extends JSWindowActorParent {
     }
   }
 
-  /**
-   * Keep only valid web shortcuts. The list comes from a content process.
-   */
-  parseSites(json) {
-    try {
-      return JSON.parse(json)
-        .slice(0, 12)
-        .map(({ name, url }) => ({
-          name: String(name).slice(0, 40),
-          url: URL.parse(String(url).slice(0, 2000)),
-        }))
-        .filter(({ url }) => ["http:", "https:"].includes(url?.protocol))
-        .map(({ name, url }) => ({ name, url: url.href }));
-    } catch {
-      return [];
-    }
-  }
-
-  async receiveLocalStart(message) {
+  async receiveLocalStart({ name, data }) {
     if (this.browsingContext != this.browsingContext.top) {
       return undefined;
     }
     const isPrivate = this.browsingContext.usePrivateBrowsing;
-    switch (message.name) {
-      case "GetLocalStart": {
+    if (isPrivate && ["UroxSave", "UroxImage", "UroxEngine"].includes(name)) {
+      return undefined;
+    }
+    switch (name) {
+      case "UroxLoad": {
         const db = Cc["@mozilla.org/tracking-db-service;1"].getService(
           Ci.nsITrackingDBService
         );
         return {
-          sites: this.parseSites(Services.prefs.getStringPref("urox.sites", "[]")),
+          ...(await lazy.UroxHome.load(isPrivate, data)),
           blocked: isPrivate ? null : ((await db.sumAllEvents()) ?? 0),
         };
       }
-      case "UroxSaveSites":
-        if (!isPrivate) {
-          Services.prefs.setStringPref(
-            "urox.sites",
-            JSON.stringify(this.parseSites(message.data))
-          );
-        }
+      case "UroxSave":
+        await lazy.UroxHome.save(data);
+        break;
+      case "UroxImage":
+        await lazy.UroxHome.saveImage(data);
+        break;
+      case "UroxEngine":
+        await lazy.UroxHome.setEngine(data);
+        break;
+      case "UroxSearch":
+        await lazy.UroxHome.search(
+          this.browsingContext.embedderElement,
+          data,
+          isPrivate
+        );
         break;
       case "UroxSettings":
         this.browsingContext.topChromeWindow?.openPreferences();

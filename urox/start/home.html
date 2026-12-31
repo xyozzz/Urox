@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src chrome:; script-src chrome:; form-action https://duckduckgo.com; base-uri 'none'">
+  <!-- HTML widgets inherit this policy: inline styles, no scripts, no network. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src chrome: 'unsafe-inline'; script-src chrome:; img-src data: blob:; form-action 'none'; base-uri 'none'">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="x-dns-prefetch-control" content="off">
   <title>New tab</title>
@@ -11,33 +12,93 @@
   <script defer src="chrome://branding/content/home.js"></script>
 </head>
 <body>
-  <time></time>
+  <time id="clock"></time>
   <main>
     <nav aria-label="Shortcuts">
       <button id="add" type="button"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg></span>Add site</button>
     </nav>
-    <form id="search" action="https://duckduckgo.com/" method="get" role="search" autocomplete="off">
+    <form id="search" role="search" autocomplete="off">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-      <input type="search" name="q" required pattern=".*\S.*" aria-label="Search DuckDuckGo"
+      <input type="search" name="q" required pattern=".*\S.*" aria-label="Search the web"
              placeholder="Search the web" spellcheck="false">
     </form>
   </main>
-  <button id="settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10 2.5h4l.6 2.7 1.8 1 2.6-.8 2 3.4-2 1.9v2.6l2 1.9-2 3.4-2.6-.8-1.8 1-.6 2.7h-4l-.6-2.7-1.8-1-2.6.8-2-3.4 2-1.9v-2.6l-2-1.9 2-3.4 2.6.8 1.8-1Z"/></svg></button>
+  <button id="settings" type="button" aria-label="Customise" title="Customise"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10 2.5h4l.6 2.7 1.8 1 2.6-.8 2 3.4-2 1.9v2.6l2 1.9-2 3.4-2.6-.8-1.8 1-.6 2.7h-4l-.6-2.7-1.8-1-2.6.8-2-3.4 2-1.9v-2.6l-2-1.9 2-3.4 2.6.8 1.8-1Z"/></svg></button>
+  <section id="widgets" aria-label="Widgets" hidden></section>
   <section id="stats" aria-label="Stats" hidden>
     <h2>STATS</h2>
     <dl>
-      <div><dd id="count"></dd><dt>Trackers &amp; ads blocked</dt></div>
-      <div><dd><b id="data"></b> <small id="data-unit"></small></dd><dt>Bandwidth saved (est.)</dt></div>
-      <div><dd><b id="saved"></b> <small id="saved-unit"></small></dd><dt>Time saved (est.)</dt></div>
+      <div data-stat="count"><dd id="count"></dd><dt>Trackers &amp; ads blocked</dt></div>
+      <div data-stat="data"><dd><b id="data"></b> <small id="data-unit"></small></dd><dt>Bandwidth saved (est.)</dt></div>
+      <div data-stat="saved"><dd><b id="saved"></b> <small id="saved-unit"></small></dd><dt>Time saved (est.)</dt></div>
     </dl>
   </section>
-  <dialog aria-labelledby="dialog-title">
+
+  <dialog id="site-dialog" aria-labelledby="dialog-title">
     <form method="dialog" autocomplete="off">
       <h2 id="dialog-title">Add site</h2>
       <label>Name <input id="site-name" maxlength="40" required></label>
       <label>Address <input id="site-url" maxlength="2000" required placeholder="example.com" spellcheck="false"></label>
       <p id="site-error" role="alert"></p>
-      <div><button id="cancel" type="button">Cancel</button><button type="submit">Add</button></div>
+      <div><button data-close type="button">Cancel</button><button type="submit">Add</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="panel" aria-labelledby="panel-title">
+    <header><h2 id="panel-title">Customise</h2><button data-close type="button" aria-label="Close">×</button></header>
+    <h3>Show</h3>
+    <label class="row">Clock <input type="checkbox" data-flag="clock"></label>
+    <label class="row sub">24-hour clock <input type="checkbox" data-flag="clock24"></label>
+    <label class="row">Shortcuts <input type="checkbox" data-flag="shortcuts"></label>
+    <label class="row">Search box <input type="checkbox" data-flag="search"></label>
+    <label class="row">Stats <input type="checkbox" data-flag="stats"></label>
+    <label class="row sub">Trackers &amp; ads blocked <input type="checkbox" data-show="count"></label>
+    <label class="row sub">Bandwidth saved <input type="checkbox" data-show="data"></label>
+    <label class="row sub">Time saved <input type="checkbox" data-show="saved"></label>
+    <h3>Search engine</h3>
+    <select id="engine" aria-label="Default search engine"></select>
+    <p class="hint">Also changes the address bar.</p>
+    <h3>Background</h3>
+    <div class="buttons"><button id="pick-image" type="button">Choose image</button><button id="remove-image" type="button">Remove image</button></div>
+    <input id="image-file" type="file" accept="image/*" hidden>
+    <label class="row">Darken image <input id="dim" type="range" min="0" max="80"></label>
+    <p id="image-error" class="hint" role="alert"></p>
+    <h3>Colours</h3>
+    <label class="row">Background <input type="color" data-color="page"></label>
+    <label class="row">Text <input type="color" data-color="text"></label>
+    <label class="row">Shortcut tiles <input type="color" data-color="tile"></label>
+    <label class="row">Stats and widgets <input type="color" data-color="card"></label>
+    <label class="row">Search box <input type="color" data-color="field"></label>
+    <label class="row">Highlight <input type="color" data-color="accent"></label>
+    <div class="buttons"><button id="reset-colors" type="button">Reset colours</button></div>
+    <h3>Widgets</h3>
+    <ul id="widget-list"></ul>
+    <div class="buttons"><button id="add-widget" type="button">Add widget</button></div>
+    <hr>
+    <div class="buttons"><button id="browser-settings" type="button">Browser settings</button></div>
+  </dialog>
+
+  <dialog id="widget-dialog" aria-labelledby="widget-heading">
+    <form method="dialog" autocomplete="off">
+      <h2 id="widget-heading">Widget</h2>
+      <label>Type
+        <select id="widget-type">
+          <option value="note">Note</option>
+          <option value="links">Links</option>
+          <option value="countdown">Countdown</option>
+          <option value="clock">World clock</option>
+          <option value="html">Custom HTML and CSS</option>
+        </select>
+      </label>
+      <label>Title <input id="widget-title" maxlength="60"></label>
+      <label data-for="note links html"><span id="widget-label"></span>
+        <textarea id="widget-text" maxlength="20000" rows="7" spellcheck="false"></textarea></label>
+      <label data-for="countdown">Date <input id="widget-date" type="date"></label>
+      <label data-for="clock">Time zone <select id="widget-zone"></select></label>
+      <label data-for="html">Height <input id="widget-height" type="number" min="60" max="600"></label>
+      <label class="row">Wide <input id="widget-wide" type="checkbox"></label>
+      <p id="widget-error" role="alert"></p>
+      <div><button data-close type="button">Cancel</button><button type="submit">Save</button></div>
     </form>
   </dialog>
 </body>
