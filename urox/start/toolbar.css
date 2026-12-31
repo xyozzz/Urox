@@ -1,0 +1,54 @@
+/* Compact black and grey toolbar for the default dark theme. */
+:root[theme-effective-id="firefox-compact-dark@mozilla.org"] {
+  --tab-min-height: 32px;
+  --tab-border-radius: 8px;
+  --tab-border-color: transparent;
+  --tab-border-color-hover: transparent;
+  --tab-border-color-selected: transparent;
+  --tab-box-shadow-selected: none;
+  --tab-background-color-hover: #232324;
+  --urlbar-border-radius: 8px;
+  --urlbar-height: 32px;
+  --urlbar-box-background-color: transparent;
+
+  #TabsToolbar,
+  #nav-bar {
+    font-size: 13px;
+  }
+
+  .tab-background[selected] {
+    border-color: transparent;
+    background-image: none;
+    background-color: #343335;
+  }
+
+  /* A thin line between two inactive tabs. */
+  .tabbrowser-tab:not([selected], [pinned]) + .tabbrowser-tab:not([selected], [pinned])::before {
+    content: "";
+    width: 1px;
+    height: 16px;
+    margin-inline-start: -1px;
+    align-self: center;
+    background: #3b3b3f;
+  }
+
+  #nav-bar {
+    border-radius: 10px 10px 0 0;
+  }
+
+  #back-button,
+  #forward-button,
+  #stop-reload-button,
+  #urox-actions {
+    color: #8b8b8f;
+    fill: #8b8b8f;
+  }
+
+  #alltabs-button {
+    list-style-image: url("chrome://global/skin/icons/arrow-down.svg");
+  }
+
+  #urlbar .searchmode-switcher-content {
+    display: none;
+  }
+}

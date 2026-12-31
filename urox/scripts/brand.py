@@ -35,6 +35,7 @@ def render(output):
     with (output / "content/jar.mn").open("a") as jar:
         for ext in ("html", "css", "js"):
             jar.write(f"  content/branding/home.{ext} (/urox/start/home.{ext})\n")
+        jar.write("  content/branding/toolbar.css (/urox/start/toolbar.css)\n")
         for name in ("bookmark", "bookmark-filled"):
             jar.write(f"  content/branding/{name}.svg (/urox/icons/{name}.svg)\n")
 

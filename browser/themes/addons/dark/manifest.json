@@ -8,7 +8,7 @@
   "name": "Dark",
   "description": "A theme with a dark color scheme.",
   "author": "Mozilla",
-  "version": "1.4",
+  "version": "1.5",
   "icons": {
     "32": "icon.svg"
   },

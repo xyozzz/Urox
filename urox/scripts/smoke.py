@@ -72,6 +72,12 @@ def check_menu(client, screenshot):
                rects.every((r, i) => r.width > 0 && (!i || rects[i - 1].left < r.left)));
         });
     """)
+    assert client.execute_script("""
+        const color = id => getComputedStyle(document.getElementById(id)).backgroundColor;
+        return color("nav-bar") == "rgb(27, 27, 28)" &&
+          getComputedStyle(document.querySelector(".tab-background[selected]"))
+            .borderTopLeftRadius == "8px";
+    """), "Urox toolbar theme is not applied"
     if screenshot:
         screenshot.write_bytes(client.screenshot(format="binary", full=False))
     button.click()
