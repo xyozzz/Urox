@@ -150,7 +150,8 @@ h2 { margin: 0; font-size: 12px; line-height: 20px; }
 dl { display: flex; justify-content: space-between; gap: 12px; margin: 22px 0 0; }
 dl > div { display: flex; flex-direction: column; }
 dd { margin: 0; font-size: 20px; font-weight: 700; line-height: 26px; }
-dd small { font-size: 14px; }
+dd b { font-weight: inherit; }
+dd small { font-size: 14px; line-height: 1; }
 dt { font-size: 11px; line-height: 16px; }
 
 dialog {
