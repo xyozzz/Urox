@@ -51,6 +51,7 @@ pref("media.gmp-widevinecdm-l1.allow-chromium-update", false);
 
 // Address bar and new tab placements.
 pref("urox.localStart", true, locked);
+pref("urox.sites", "[{\"name\":\"github\",\"url\":\"https://github.com/\"}]");
 pref("browser.startup.homepage", "about:home");
 pref("browser.startup.homepage.abouthome_cache.enabled", false);
 pref("browser.newtabpage.enabled", true);

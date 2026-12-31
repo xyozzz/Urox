@@ -1101,6 +1101,11 @@ toolbar[inactive="true"] .urlbar,
   #star-button {
     width: 16px;
     height: 16px;
+    list-style-image: url("chrome://branding/content/bookmark.svg");
+
+    &[starred] {
+      list-style-image: url("chrome://branding/content/bookmark-filled.svg");
+    }
   }
 }
 

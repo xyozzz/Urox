@@ -386,7 +386,7 @@ var CustomizableUIInternal = {
 
     if (Services.prefs.getBoolPref("urox.localStart", false)) {
       navbarPlacements = navbarPlacements.filter(id =>
-        !["sidebar-button", "spring", "fxa-toolbar-menu-button"].includes(id)
+        !["sidebar-button", "fxa-toolbar-menu-button"].includes(id)
       );
     }
 
