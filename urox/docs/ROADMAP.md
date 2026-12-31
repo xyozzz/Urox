@@ -16,9 +16,13 @@ Select by upstream version and ancestry. A date alone never authorizes a branch 
 
 After each merge build locally and run the GUI smoke test and `python3 urox/scripts/isolation.py`. The latter runs upstream xpcshell coverage of subdomain matching and browser tests for direct and redirected referrer suppression, cookie selection and service-worker control after redirects. A missing suite, skipped file or failure blocks acceptance. The upstream browser tests explicitly enable navigation switching. Verify its effective Urox default separately at each promotion.
 
+The local user timer `urox-164.timer` checks the train at 08:00 Europe/London, catching up after missed runs. The main branch check is throttled to six days to catch the final main revision before the expected Thursday promotion. Beta and release are checked daily. Each integration includes intervening commits since the last check. The first run found the existing pin on main and needed no merge.
+
+The installed copy of `urox/scripts/track164.py` keeps its base branch and dedicated checkout under the build root's `tracking/` directory. It follows an open dependency, switches to `urox/dev` when merged, and creates a dependent draft for a passing update. It stops on conflicts, insufficient space, failed tests or a train mismatch. Inspect `journalctl --user -u urox-164.service` for the outcome. A conflict or failed test leaves the integration checkout for review. Pause with `systemctl --user disable --now urox-164.timer`.
+
 ## Progress
 
-The Linux desktop prototype is in draft PR #1. Early artifact timings used different startup content. Native compilation and the isolation regression gate precede the interface comparison. Temporary storage is approved ahead of update work. Saved storage and key handling remain design-only.
+Desktop PR #1 has merged into `urox/dev`. Early artifact timings used different startup content. [Native build](NATIVE.md) and isolation regression checks are in PR #2. The artifact rehearsal passed 138 xpcshell checks and 140 browser checks. Temporary storage is approved ahead of update work. Saved storage and key handling remain design-only.
 
 | Phase | Change | Evidence required |
 | --- | --- | --- |
