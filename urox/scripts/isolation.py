@@ -39,8 +39,13 @@ def run(suite, files, logfile):
         for case in cases:
             if f"function {case}(" not in source:
                 raise SystemExit(f"Review missing case {case} in {path}")
+    options = []
+    if suite == "mochitest":
+        # The redirect fixture downloads two files. Keep the visible toolbar
+        # button from opening a persistent panel during the headless test only.
+        options = ["--setpref", "browser.download.alwaysOpenPanel=false"]
     subprocess.run(
-        ["./mach", suite, "--headless", "--log-raw", logfile, *files],
+        ["./mach", suite, "--headless", *options, "--log-raw", logfile, *files],
         cwd=ROOT, check=True,
     )
     passed = set()
