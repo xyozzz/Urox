@@ -10,7 +10,7 @@ OUTPUT = PROJECT / "branding"
 
 
 def generate():
-    from PIL import Image, ImageDraw
+    from PIL import Image
 
     for folder in ("content", "locales/en-US", "pref"):
         (OUTPUT / folder).mkdir(parents=True, exist_ok=True)
@@ -44,25 +44,24 @@ def generate():
         "".join(f"{key}={NAME}\n" for key in ("brandShorterName", "brandShortName", "brandFullName"))
     )
     content = OUTPUT / "content"
-    mark = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-            '<rect width="64" height="64" rx="15" fill="#101826"/>'
-            '<rect x="15" y="15" width="34" height="34" rx="5" fill="none" '
-            'stroke="#89ead5" stroke-width="6"/></svg>')
     for filename in ("about-logo.svg", "document_pdf.svg"):
-        (content / filename).write_text(mark)
+        copyfile(PROJECT / "icons/urox.svg", content / filename)
     wordmark = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 88">'
                 '<text x="5" y="68" font-family="sans-serif" font-size="76" '
-                f'font-weight="bold" fill="#89ead5">{NAME}</text></svg>')
+                f'font-weight="bold" fill="#ffffff">{NAME}</text></svg>')
     for filename in ("about-wordmark.svg", "firefox-wordmark.svg"):
         (content / filename).write_text(wordmark)
 
-    icon = Image.new("RGBA", (512, 512))
-    draw = ImageDraw.Draw(icon)
-    draw.rounded_rectangle((0, 0, 511, 511), radius=120, fill="#101826")
-    draw.rounded_rectangle((96, 96, 415, 415), radius=64, outline="#89ead5", width=48)
+    # The icon has hand-drawn small sizes. Scale only sizes it does not contain.
+    icon = Image.open(PROJECT / "icons/urox.ico")
+    sizes = {size[0] for size in icon.info["sizes"]}
     for size in (16, 22, 24, 32, 48, 64, 128, 256):
-        icon.resize((size, size), Image.Resampling.LANCZOS).save(OUTPUT / f"default{size}.png")
-    icon.save(OUTPUT / "document.ico")
+        source = size if size in sizes else 48
+        image = icon.ico.getimage((source, source)).convert("RGBA")
+        if source != size:
+            image = image.resize((size, size), Image.Resampling.LANCZOS)
+        image.save(OUTPUT / f"default{size}.png")
+    copyfile(PROJECT / "icons/urox.ico", OUTPUT / "document.ico")
     copyfile(OUTPUT / "default128.png", content / "about-logo.png")
     copyfile(OUTPUT / "default256.png", content / "about-logo@2x.png")
 
