@@ -1,0 +1,10 @@
+{
+  "policies": {
+    "UserMessaging": {
+      "FirefoxLabs": false,
+      "SkipOnboarding": true,
+      "MoreFromMozilla": false,
+      "FeatureRecommendations": false
+    }
+  }
+}

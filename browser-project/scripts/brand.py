@@ -2,7 +2,6 @@
 from pathlib import Path
 from shutil import copyfile
 
-from PIL import Image, ImageDraw
 
 NAME = "Hollow"
 PROJECT = Path(__file__).resolve().parents[1]
@@ -11,6 +10,8 @@ OUTPUT = PROJECT / "branding"
 
 
 def generate():
+    from PIL import Image, ImageDraw
+
     for folder in ("content", "locales/en-US", "pref"):
         (OUTPUT / folder).mkdir(parents=True, exist_ok=True)
     for path in ("content/jar.mn", "content/moz.build", "content/aboutDialog.css",
@@ -20,6 +21,8 @@ def generate():
     build = (SOURCE / "moz.build").read_text()
     (OUTPUT / "moz.build").write_text(
         build.replace("../branding-common.mozbuild", "/browser/branding/branding-common.mozbuild")
+        + '\nJS_PREFERENCE_FILES += ["/browser-project/desktop.js"]\n'
+        + 'FINAL_TARGET_FILES[".."].distribution += ["/browser-project/policies.json"]\n'
     )
     (OUTPUT / "configure.sh").write_text(f"MOZ_APP_DISPLAYNAME={NAME}\n")
     (OUTPUT / "mozconfig").write_text(
