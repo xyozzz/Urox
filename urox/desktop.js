@@ -32,6 +32,21 @@ pref("browser.smartwindow.enabled", false, locked);
 pref("browser.search.suggest.enabled", false);
 pref("browser.urlbar.suggest.searches", false);
 
+// Skip regional lookups and optional content feeds on a fresh profile.
+pref("browser.region.network.url", "");
+pref("browser.region.update.enabled", false);
+pref("browser.newtabpage.activity-stream.widgets.enabled", false, locked);
+pref("browser.newtabpage.activity-stream.widgets.system.pictureOfTheDay.enabled", false, locked);
+pref("browser.urlbar.quicksuggest.enabled", false, locked);
+pref("browser.urlbar.suggest.quicksuggest.all", false, locked);
+pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false, locked);
+pref("extensions.getAddons.cache.enabled", false);
+// Allow users to enable protected media when a site needs it.
+pref("media.eme.enabled", false);
+// Use the signed GMP manifest directly instead of querying an extra mirror.
+pref("media.gmp-widevinecdm.allow-chromium-update", false);
+pref("media.gmp-widevinecdm-l1.allow-chromium-update", false);
+
 // Address bar and new tab placements.
 pref("urox.localStart", true, locked);
 pref("browser.startup.homepage", "about:home");
