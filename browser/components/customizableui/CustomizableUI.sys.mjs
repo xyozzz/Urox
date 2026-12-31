@@ -384,6 +384,12 @@ var CustomizableUIInternal = {
       lazy.fireButtonEnabled ? "fire-button" : null,
     ].filter(name => name);
 
+    if (Services.prefs.getBoolPref("urox.localStart", false)) {
+      navbarPlacements = navbarPlacements.filter(id =>
+        !["sidebar-button", "spring", "fxa-toolbar-menu-button"].includes(id)
+      );
+    }
+
     this.registerArea(
       CustomizableUI.AREA_NAVBAR,
       {

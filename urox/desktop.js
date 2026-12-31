@@ -18,6 +18,20 @@ pref("app.shield.optoutstudies.enabled", false, locked);
 pref("nimbus.rollouts.enabled", false, locked);
 pref("nimbus.telemetry.targetingContextEnabled", false, locked);
 
+// Compact horizontal tabs and one navigation toolbar.
+pref("browser.uidensity", 1);
+pref("browser.compactmode.show", true);
+pref("browser.download.autohideButton", false);
+pref("browser.toolbars.bookmarks.visibility", "never");
+pref("extensions.activeThemeID", "firefox-compact-dark@mozilla.org");
+pref("extensions.unifiedExtensions.button.always_visible", false);
+pref("sidebar.verticalTabs", false);
+pref("browser.ai.control.default", "blocked", locked);
+pref("browser.preferences.aiControls", false);
+pref("browser.smartwindow.enabled", false, locked);
+pref("browser.search.suggest.enabled", false);
+pref("browser.urlbar.suggest.searches", false);
+
 // Address bar and new tab placements.
 pref("urox.localStart", true, locked);
 pref("browser.startup.homepage", "about:home");

@@ -515,8 +515,12 @@ var BrowserPageActions = {
       return;
     }
 
-    let insertBeforeNode = this._getNextNode(action, true);
-    this.mainButtonNode.parentNode.insertBefore(node, insertBeforeNode);
+    // The bookmark lives beside the container selector before the address field.
+    if (node.parentNode?.id != "urox-actions") {
+      const parent = this.mainButtonNode.parentNode;
+      const next = this._getNextNode(action, true);
+      parent.insertBefore(node, next?.parentNode == parent ? next : null);
+    }
     this.updateAction(action, null, {
       urlbarNode: node,
     });

@@ -1,5 +1,9 @@
 {
   "policies": {
+    "SearchEngines": {
+      "Default": "DuckDuckGo",
+      "DefaultPrivate": "DuckDuckGo"
+    },
     "UserMessaging": {
       "FirefoxLabs": false,
       "SkipOnboarding": true,

@@ -1080,6 +1080,30 @@ toolbar[inactive="true"] .urlbar,
   outline-color: var(--toolbarbutton-outline-color-active);
 }
 
+#urox-actions {
+  margin-inline-end: 4px;
+  color: var(--toolbarbutton-icon-fill, currentColor);
+
+  > .urlbar-page-action {
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 28px;
+    border-radius: 5px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  #star-button-box:hover {
+    background-color: var(--toolbarbutton-hover-background);
+  }
+
+  #star-button {
+    width: 16px;
+    height: 16px;
+  }
+}
+
 #container-tab-button {
   appearance: none;
   display: flex;

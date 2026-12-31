@@ -56,6 +56,22 @@ def check_menu(client, screenshot):
                 .some(node => node?.id == "star-button-box") &&
                getComputedStyle(button, "::before").borderTopStyle == "solid";
     """)
+    assert client.execute_async_script("""
+        const done = arguments[0];
+        const { SearchService } = window.ChromeUtils.importESModule(
+          "moz-src:///toolkit/components/search/SearchService.sys.mjs"
+        );
+        SearchService.init().then(() => {
+          const engine = SearchService.defaultEngine;
+          const ids = ["back-button", "forward-button", "stop-reload-button",
+                       "star-button-box", "container-tab-button", "urlbar",
+                       "downloads-button", "PanelUI-menu-button"];
+          const rects = ids.map(id => document.getElementById(id).getBoundingClientRect());
+          done(engine.name == "DuckDuckGo" &&
+               document.documentElement.getAttribute("uidensity") == "compact" &&
+               rects.every((r, i) => r.width > 0 && (!i || rects[i - 1].left < r.left)));
+        });
+    """)
     if screenshot:
         screenshot.write_bytes(client.screenshot(format="binary", full=False))
     button.click()

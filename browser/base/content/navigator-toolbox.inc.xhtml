@@ -162,6 +162,25 @@
                    removable="false"
                    overflows="false">
         <toolbartabstop/>
+        <hbox id="urox-actions" align="center">
+          <hbox id="star-button-box"
+                hidden="true" tabindex="0"
+                role="button"
+                class="urlbar-page-action">
+            <image id="star-button"
+                    class="urlbar-icon"/>
+            <html:div id="star-button-animatable-box">
+              <html:div id="star-button-sweep"/>
+            </html:div>
+          </hbox>
+          <html:button id="container-tab-button"
+                       type="button"
+                       class="urlbar-page-action"
+                       data-l10n-id="urlbar-container-tab-button"
+                       aria-haspopup="menu"
+                       aria-expanded="false"
+                       aria-controls="container-tab-menu"/>
+        </hbox>
         <html:moz-urlbar id="urlbar"
               class="urlbar"
               role="group"
@@ -422,23 +441,6 @@
                   data-l10n-id="urlbar-page-action-button">
               <image class="urlbar-icon"/>
             </hbox>
-            <hbox id="star-button-box"
-                  hidden="true"
-                  role="button"
-                  class="urlbar-page-action">
-              <image id="star-button"
-                      class="urlbar-icon"/>
-              <html:div id="star-button-animatable-box">
-                <html:div id="star-button-sweep"/>
-              </html:div>
-            </hbox>
-            <html:button id="container-tab-button"
-                         type="button"
-                         class="urlbar-page-action"
-                         data-l10n-id="urlbar-container-tab-button"
-                         aria-haspopup="menu"
-                         aria-expanded="false"
-                         aria-controls="container-tab-menu"/>
           </hbox>
           <html:div class="search-one-offs"
               includecurrentengine="true"
