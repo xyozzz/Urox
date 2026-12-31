@@ -16,6 +16,7 @@ def verify(client):
         const prefs = Services.prefs;
         return {
           name: Services.appinfo.name,
+          id: Services.appinfo.ID,
           vendor: Services.appinfo.vendor,
           title: document.title,
           recording: Services.telemetry.canRecordBase || Services.telemetry.canRecordExtended,
@@ -27,6 +28,7 @@ def verify(client):
     """, script_args=[LOCKED_OFF])
     print(result)
     assert result["name"] == NAME and result["vendor"] == NAME + " Project"
+    assert result["id"] == "urox@xyozzz.github.io"
     assert not result["recording"]
     assert not result["labs"] and result["fission"]
     assert not result["failures"], result["failures"]

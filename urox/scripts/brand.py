@@ -3,7 +3,7 @@ from pathlib import Path
 from shutil import copyfile
 
 
-NAME = "Hollow"
+NAME = "Urox"
 PROJECT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT.parent / "browser/branding/unofficial"
 OUTPUT = PROJECT / "branding"
@@ -21,12 +21,13 @@ def generate():
     build = (SOURCE / "moz.build").read_text()
     (OUTPUT / "moz.build").write_text(
         build.replace("../branding-common.mozbuild", "/browser/branding/branding-common.mozbuild")
-        + '\nJS_PREFERENCE_FILES += ["/browser-project/desktop.js"]\n'
-        + 'FINAL_TARGET_FILES[".."].distribution += ["/browser-project/policies.json"]\n'
+        + '\nJS_PREFERENCE_FILES += ["/urox/desktop.js"]\n'
+        + 'FINAL_TARGET_FILES[".."].distribution += ["/urox/policies.json"]\n'
     )
     (OUTPUT / "configure.sh").write_text(f"MOZ_APP_DISPLAYNAME={NAME}\n")
     (OUTPUT / "mozconfig").write_text(
-        "ac_add_options --with-branding=browser-project/branding\n"
+        "ac_add_options --enable-urox\n"
+        "ac_add_options --with-branding=urox/branding\n"
         f"ac_add_options --with-app-basename={NAME}\n"
     )
     locale = OUTPUT / "locales/en-US"

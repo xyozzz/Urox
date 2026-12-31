@@ -10,8 +10,23 @@ imply_option("MOZ_BLOCK_PROFILE_DOWNGRADE", True)
 imply_option("MOZ_PROFILE_MIGRATOR", True)
 
 
-imply_option("MOZ_APP_VENDOR", "Mozilla")
-imply_option("MOZ_APP_ID", "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}")
+option("--enable-urox", help="Use the Urox desktop application identity")
+
+
+@depends("--enable-urox", moz_app_basename)
+def desktop_vendor(urox, name):
+    return f"{name} Project" if urox else "Mozilla"
+
+
+@depends("--enable-urox")
+def desktop_app_id(urox):
+    if urox:
+        return "urox@xyozzz.github.io"
+    return "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}"
+
+
+imply_option("MOZ_APP_VENDOR", desktop_vendor, reason="desktop branding")
+imply_option("MOZ_APP_ID", desktop_app_id)
 # Include the DevTools client, not just the server (which is the default)
 imply_option("MOZ_DEVTOOLS", "all")
 imply_option("BROWSER_CHROME_URL", "chrome://browser/content/browser.xhtml")

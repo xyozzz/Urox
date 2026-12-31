@@ -11,7 +11,7 @@ def install(objdir):
     if f"Name={NAME}\n" not in metadata or not (binary_dir / "firefox").is_file():
         raise ValueError("Expected a branded Linux artifact build")
     target = binary_dir / "browser/application.ini"
-    target.write_text(metadata.replace("Vendor=Mozilla\n", f"Vendor={NAME} Project\n"))
+    target.write_text(metadata)
     launcher = binary_dir / NAME.lower()
     if launcher.exists() and not launcher.read_bytes().startswith(b"#!/bin/sh\n# Artifact launcher"):
         raise FileExistsError(launcher)
