@@ -126,6 +126,18 @@ def check_menu(client, screenshot):
                        performance.getEntriesByType("resource").every(r =>
                          !/^https?:/.test(r.name));
             """)
+        # Add a shortcut, reload, then remove it.
+        client.find_element("id", "add").click()
+        client.find_element("id", "site-name").send_keys("Example")
+        client.find_element("id", "site-url").send_keys("example.com")
+        client.find_element("css selector", "dialog button[type=submit]").click()
+        client.navigate("about:home")
+        wait.until(lambda c: c.execute_script("""
+            return document.links[1]?.href == "https://example.com/";
+        """))
+        client.execute_script('document.querySelectorAll(".site button")[1].click()')
+        client.navigate("about:home")
+        wait.until(lambda c: c.execute_script("return document.links.length == 1"))
     if screenshot:
         screenshot.with_suffix(".home.png").write_bytes(
             client.screenshot(format="binary", full=False))
