@@ -92,10 +92,27 @@ def check_menu(client, screenshot):
         return selected?.dataset.usercontextid == window.gBrowser.selectedTab.userContextId;
     """))
     client.execute_script('document.getElementById("container-tab-menu").hidePopup()')
-    assert client.execute_script("""
-        return !window.Services.prefs.getBoolPref("browser.newtabpage.enabled")
-          && window.Services.prefs.getStringPref("browser.startup.homepage") == "about:blank";
-    """)
+    with client.using_context("content"):
+        for uri in ("about:newtab", "about:home"):
+            if uri == "about:home":
+                client.navigate(uri)
+            print(client.execute_script("return [location.href, document.title]"))
+            wait.until(lambda c: c.execute_script("""
+                return document.querySelector("time")?.textContent.length >= 4 &&
+                       document.getElementById("count")?.textContent.length > 0;
+            """))
+            assert client.execute_script("""
+                const form = document.querySelector("form");
+                return form.action == "https://duckduckgo.com/" &&
+                       form.elements.q.type == "search" &&
+                       document.links.length == 3 &&
+                       document.querySelectorAll("img, iframe").length == 0 &&
+                       performance.getEntriesByType("resource").every(r =>
+                         !/^https?:/.test(r.name));
+            """)
+    if screenshot:
+        screenshot.with_suffix(".home.png").write_bytes(
+            client.screenshot(format="binary", full=False))
     print("Container selection passed")
 
 

@@ -425,6 +425,9 @@ class BaseAboutNewTabRedirector {
    * the newtab page has no effect on the result of this function.
    */
   get defaultURL() {
+    if (Services.prefs.getBoolPref("urox.localStart", false)) {
+      return "chrome://branding/content/home.html";
+    }
     if (this.remoteRendererEnabled) {
       return "resource://newtab/data/content/remote-renderer-host.html";
     }

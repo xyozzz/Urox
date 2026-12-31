@@ -18,6 +18,10 @@ def generate():
                  "locales/jar.mn", "locales/moz.build", "pref/firefox-branding.js"):
         copyfile(SOURCE / path, OUTPUT / path)
 
+    with (OUTPUT / "content/jar.mn").open("a") as jar:
+        for ext in ("html", "css", "js"):
+            jar.write(f"  content/branding/home.{ext} (/urox/start/home.{ext})\n")
+
     build = (SOURCE / "moz.build").read_text()
     (OUTPUT / "moz.build").write_text(
         build.replace("../branding-common.mozbuild", "/browser/branding/branding-common.mozbuild")

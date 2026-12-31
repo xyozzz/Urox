@@ -38,6 +38,19 @@ let gNextPortID = 0;
 
 export class AboutNewTabChild extends RemotePageChild {
   async handleEvent(event) {
+    if (Services.prefs.getBoolPref("urox.localStart", false)) {
+      if (event.type == "pageshow" && !PrivateBrowsingUtils.isContentWindowPrivate(this.contentWindow)) {
+        const count = this.document.getElementById("count");
+        if (count) {
+          const total = await this.sendQuery("GetLocalBlockCount");
+          if (Number.isSafeInteger(total)) {
+            count.textContent = total.toLocaleString();
+            count.parentNode.hidden = false;
+          }
+        }
+      }
+      return;
+    }
     if (event.type == "DOMDocElementInserted") {
       let portID = Services.appinfo.processID + ":" + ++gNextPortID;
 

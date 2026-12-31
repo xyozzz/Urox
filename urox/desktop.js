@@ -19,10 +19,14 @@ pref("nimbus.rollouts.enabled", false, locked);
 pref("nimbus.telemetry.targetingContextEnabled", false, locked);
 
 // Address bar and new tab placements.
-// Use an empty start surface until the local new tab page is ready.
-pref("browser.startup.homepage", "about:blank");
+pref("urox.localStart", true, locked);
+pref("browser.startup.homepage", "about:home");
 pref("browser.startup.homepage.abouthome_cache.enabled", false);
-pref("browser.newtabpage.enabled", false);
+pref("browser.newtabpage.enabled", true);
+pref("browser.newtab.preload", false);
+pref("browser.newtabpage.activity-stream.feeds.system.topsites", false);
+pref("browser.newtabpage.activity-stream.feeds.system.recommendationprovider", false);
+pref("browser.newtabpage.activity-stream.discoverystream.enabled", false);
 pref("browser.urlbar.suggest.quicksuggest.sponsored", false, locked);
 pref("browser.urlbar.quicksuggest.online.enabled", false, locked);
 pref("browser.urlbar.sponsoredTopSites", false, locked);

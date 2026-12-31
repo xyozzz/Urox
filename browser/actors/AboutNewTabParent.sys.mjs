@@ -62,6 +62,17 @@ export class AboutNewTabParent extends JSWindowActorParent {
   }
 
   async receiveMessage(message) {
+    if (Services.prefs.getBoolPref("urox.localStart", false)) {
+      if (message.name == "GetLocalBlockCount" &&
+          !this.browsingContext.usePrivateBrowsing &&
+          this.browsingContext == this.browsingContext.top) {
+        const db = Cc["@mozilla.org/tracking-db-service;1"].getService(
+          Ci.nsITrackingDBService
+        );
+        return (await db.sumAllEvents()) ?? 0;
+      }
+      return undefined;
+    }
     switch (message.name) {
       case "AboutNewTabVisible":
         {
