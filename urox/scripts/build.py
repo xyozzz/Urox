@@ -35,15 +35,19 @@ def build():
         env[variable] = str(directory)
     env.update(MOZCONFIG=str(ROOT / "urox/native.mozconfig"),
                MACH_TELEMETRY_NO_SUBMIT="1", CARGO_INCREMENTAL="0")
-    process = subprocess.Popen(
-        ["./mach", "build", "-j4"], cwd=ROOT, env=env, start_new_session=True
-    )
+    return guarded(["./mach", "build", "-j4"], ROOT, env)
+
+
+def guarded(command, workdir, env):
+    if shutil.disk_usage(workdir).free < RESERVE:
+        sys.exit("Insufficient free space for the build reserve")
+    process = subprocess.Popen(command, cwd=workdir, env=env, start_new_session=True)
     try:
         while True:
             try:
                 return process.wait(timeout=2)
             except subprocess.TimeoutExpired:
-                if not enough_space():
+                if shutil.disk_usage(workdir).free < RESERVE:
                     sys.exit("Stopped at disk reserve")
     finally:
         if process.poll() is None:
@@ -56,4 +60,10 @@ def build():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--control"]:
+        pin = "9daa6d541590e6429e0c7479999f485ef509bc89"
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        if head != pin or subprocess.check_output(["git", "status", "--porcelain"]):
+            sys.exit("Control build requires a clean upstream checkout at the benchmark pin")
+        sys.exit(guarded(["./mach", "build", "-j3"], Path.cwd(), os.environ))
     sys.exit(build())
