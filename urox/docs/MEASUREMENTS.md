@@ -1,5 +1,7 @@
 # Urox Linux artifact build and measurements
 
+Historical Phase 2 record. Use the version of measure.py at db6d901ffe for the old commands below. These mismatched runs cannot establish relative performance. See [the matched native comparison](NATIVE.md) for current builds.
+
 CachyOS x86-64, Ryzen 5 7600, 12 logical CPUs, 30 GiB RAM (13 GiB available initially), 30 GiB swap. Project mount had 95 GiB available, home only 13 GiB. Limited mach to four jobs and kept the state and object directories on the project mount. Python 3.14.10, Git 2.56.1, psutil 7.2.2, Pillow 13.0.0, GTK 3, Clang, LLD and Rust 1.100.1 available. No system nasm, cbindgen or xvfb-run. Mach provisioned local tools. No system package changes.
 
 The upstream Linux x86-64 shippable linux64-opt [task](https://firefox-ci-tc.services.mozilla.com/tasks/GWf-CxjJRJObYpyfH_RzbA) matches 9daa6d541590e6429e0c7479999f485ef509bc89. These builds combine its optimized native code with locally built resources. They exercise frontend changes only. Native changes will need a full compile. The explicit --enable-optimize flag failed in artifact mode. Sparse configure failed on missing js/src/tests/test/python.toml, so only the separate worktree was expanded. No benchmark used a real profile.
