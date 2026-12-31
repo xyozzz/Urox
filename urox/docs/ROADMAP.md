@@ -22,7 +22,7 @@ The installed copy of `urox/scripts/track164.py` keeps its base branch and dedic
 
 ## Progress
 
-Desktop PR #1 has merged into `urox/dev`. Early artifact timings used different startup content. [Native build](NATIVE.md) and isolation regression checks are in PR #2. The artifact rehearsal passed 138 xpcshell checks and 140 browser checks. Temporary storage is approved ahead of update work. Saved storage and key handling remain design-only.
+Desktop PR #1 has merged into `urox/dev`. Early artifact timings used different startup content. [Native build](NATIVE.md) and isolation regression checks are in PR #2. The optimized 164 build completed in 37 min 4 s. Native GUI smoke passed with sandbox level 6 and Fission. All 138 xpcshell checks and 140 browser checks passed on the native binary as well as in the artifact rehearsal. Temporary storage is approved ahead of update work. Saved storage and key handling remain design-only.
 
 | Phase | Change | Evidence required |
 | --- | --- | --- |
