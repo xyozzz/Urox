@@ -35,3 +35,25 @@ python3 urox/scripts/build.py
 cd "$BUILD/baseline-src"
 MOZCONFIG="$BUILD/baseline.mozconfig" python3 ../src/urox/scripts/build.py --control
 ```
+
+## Matched native comparison
+
+The clean upstream build completed in 46 min 45 s. Both compilers had exited before the benchmark. After the UI edits run `python3 urox/scripts/brand.py` and `./mach build faster` in the configured native tree to refresh resources. The following commands ran in that directory.
+
+```bash
+mkdir -p ../profiles
+TMPDIR=$PWD/../profiles python3 urox/scripts/measure.py ../baseline/dist/bin/firefox ../native/dist/bin/urox --runs 10 > ../matched.jsonl 2> ../matched.stderr
+```
+
+One discarded warm-up pair, then ten alternating upstream/Urox pairs. [Samples](matched.jsonl) include pair 0 for transparency. Both use fresh home, cache and profile directories, no-store loopback fixtures, the same welcome and preload settings, data submission off and ordinary network access. The first rehearsal with a test-only network prohibition aborted on an attempted Remote Settings connection. It is excluded.
+
+| Metric, median (min–max) | Unmodified 164 | Urox UI |
+| --- | ---: | ---: |
+| Startup, ms | 808.9 (798.4–827.9) | 816.4 (802.8–839.0) |
+| Page load, ms | 20 (19–21) | 20 (19–23) |
+| Process tree PSS, MiB | 524.6 (515.6–535.3) | 493.8 (491.4–496.0) |
+| Idle CPU, % of one core | 0.8 (0.7–0.9) | 0.7 (0.5–0.8) |
+
+Startup measures process launch to the first page's onload request at the server. After one second the page navigates to a 2,000-paragraph document whose Navigation Timing loadEventEnd is reported. Wait five seconds, sample process tree CPU over ten seconds, then read proportional set size. Short-lived children can escape the CPU estimate. The OS page cache was warmed equally by procedure, never flushed. Background service traffic, the fixed order within pairs and other host activity can affect results.
+
+Urox had 30.8 MiB lower median PSS and took 7.5 ms longer at median startup. Load medians matched. These headless Linux numbers describe one Ryzen system before temporary routing. They do not establish a speed advantage, GUI responsiveness, ARM performance or results on an older ThinkPad.
