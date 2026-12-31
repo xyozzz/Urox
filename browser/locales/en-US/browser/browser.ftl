@@ -674,6 +674,9 @@ urlbar-go-button2 =
   .title = Go to the address in the Location Bar
 urlbar-page-action-button =
   .tooltiptext = Page actions
+urlbar-container-tab-button =
+    .title = Open a new tab in a container
+    .aria-label = Container tabs
 urlbar-revert-button =
   .tooltiptext = Show the address in the Location Bar
 

@@ -197,8 +197,8 @@ toolbar[inactive="true"] .urlbar,
 #urlbar:not([actiontype="switchtab"], [actiontype="extension"]) > .urlbar-input-container > #urlbar-label-box,
 #urlbar:not([actiontype="switchtab"]) > .urlbar-input-container > #urlbar-label-box > #urlbar-label-switchtab,
 #urlbar:not([actiontype="extension"]) > .urlbar-input-container > #urlbar-label-box > #urlbar-label-extension,
-.urlbar-input-container[pageproxystate="invalid"] > #page-action-buttons > .urlbar-page-action:not(#share-button),
-#identity-box.chromeUI ~ #page-action-buttons > .urlbar-page-action:not(#star-button-box, #split-view-button, #share-button),
+.urlbar-input-container[pageproxystate="invalid"] > #page-action-buttons > .urlbar-page-action:not(#share-button, #container-tab-button),
+#identity-box.chromeUI ~ #page-action-buttons > .urlbar-page-action:not(#star-button-box, #split-view-button, #share-button, #container-tab-button),
 #urlbar[usertyping] > .urlbar-input-container > #page-action-buttons,
 .urlbar:not([usertyping]) > .urlbar-input-container > .urlbar-go-button,
 .urlbar:not(#searchbar-new, [focused]) > .urlbar-input-container > .urlbar-go-button,
@@ -856,7 +856,7 @@ toolbar[inactive="true"] .urlbar,
   /* Page action buttons are duplicated in the page action menu so we can
       safely hide them in small windows. */
   #pageActionSeparator,
-  #pageActionButton[multiple-children] ~ .urlbar-page-action {
+  #pageActionButton[multiple-children] ~ .urlbar-page-action:not(#container-tab-button) {
     display: none;
   }
   #pageActionButton[multiple-children] {
@@ -1078,6 +1078,40 @@ toolbar[inactive="true"] .urlbar,
   background-color: var(--urlbar-box-background-color-active);
   color: var(--urlbar-box-text-color-active);
   outline-color: var(--toolbarbutton-outline-color-active);
+}
+
+#container-tab-button {
+  appearance: none;
+  display: flex;
+  border: 0;
+  padding: 0;
+  background: transparent;
+
+  &::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+  }
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: var(--urlbar-box-background-color-hover);
+  }
+
+  :root[privatebrowsingmode] & {
+    display: none;
+  }
+
+  @media not -moz-pref("privacy.userContext.enabled") {
+    display: none;
+  }
+}
+
+#container-tab-menu [aria-current="true"] {
+  font-weight: bold;
 }
 
 .urlbar-page-action {

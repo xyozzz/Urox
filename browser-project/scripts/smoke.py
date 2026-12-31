@@ -18,6 +18,7 @@ def verify(client):
           name: Services.appinfo.name,
           vendor: Services.appinfo.vendor,
           title: document.title,
+          recording: Services.telemetry.canRecordBase || Services.telemetry.canRecordExtended,
           labs: Services.policies.isAllowed("FirefoxLabs"),
           fission: Services.appinfo.fissionAutostart,
           failures: arguments[0].filter(key =>
@@ -26,11 +27,67 @@ def verify(client):
     """, script_args=[LOCKED_OFF])
     print(result)
     assert result["name"] == NAME and result["vendor"] == NAME + " Project"
+    assert not result["recording"]
     assert not result["labs"] and result["fission"]
     assert not result["failures"], result["failures"]
 
 
-def check(binary, home):
+def check_menu(client, screenshot):
+    from marionette_driver.wait import Wait
+
+    wait = Wait(client, timeout=6)
+    button = client.find_element("id", "container-tab-button")
+    assert button.is_displayed()
+    assert client.execute_script("""
+        const button = document.getElementById("container-tab-button");
+        return [button.previousElementSibling, button.nextElementSibling]
+                .some(node => node?.id == "star-button-box") &&
+               getComputedStyle(button, "::before").borderTopStyle == "solid";
+    """)
+    if screenshot:
+        screenshot.write_bytes(client.screenshot(format="binary", full=False))
+    button.click()
+    wait.until(lambda c: c.execute_script(
+        'return document.getElementById("container-tab-menu").state == "open"'))
+    entries = client.execute_script("""
+        const menu = document.getElementById("container-tab-menu");
+        return Array.from(menu.querySelectorAll("menuitem"), item => [
+          item.getAttribute("data-usercontextid"), item.getAttribute("aria-current"),
+          item.getAttribute("data-l10n-id")
+        ]);
+    """)
+    assert entries[0][:2] == ["0", "true"]
+    assert entries[-2][2] == "user-context-add-container2"
+    assert entries[-1][2] == "user-context-manage-containers2"
+    identity = int(entries[1][0])
+    assert identity > 0
+    with client.using_context("content"):
+        original = set(client.window_handles)
+    client.execute_script("""
+        const menu = document.getElementById("container-tab-menu");
+        menu.activateItem(menu.querySelector('[data-usercontextid="' + arguments[0] + '"]'));
+    """, script_args=[identity])
+    with client.using_context("content"):
+        new_tab = wait.until(lambda c: set(c.window_handles) - original)
+        client.switch_to_window(new_tab.pop())
+    assert client.execute_script("return window.gBrowser.selectedTab.userContextId") == identity
+    wait.until(lambda c: c.execute_script("""
+        return document.getElementById("container-tab-menu").state == "closed";
+    """))
+    button.click()
+    wait.until(lambda c: c.execute_script("""
+        const selected = document.querySelector('#container-tab-menu [aria-current]');
+        return selected?.dataset.usercontextid == window.gBrowser.selectedTab.userContextId;
+    """))
+    client.execute_script('document.getElementById("container-tab-menu").hidePopup()')
+    assert client.execute_script("""
+        return !window.Services.prefs.getBoolPref("browser.newtabpage.enabled")
+          && window.Services.prefs.getStringPref("browser.startup.homepage") == "about:blank";
+    """)
+    print("Container selection passed")
+
+
+def check(binary, home, screenshot):
     profile = home / "profile"
     profile.mkdir()
     with socket.socket() as sock:
@@ -46,6 +103,7 @@ def check(binary, home):
             client = Marionette(host="127.0.0.1", port=port)
             client.start_session(timeout=20)
             verify(client)
+            check_menu(client, screenshot)
             client.delete_session()
         finally:
             proc.terminate()
@@ -77,5 +135,7 @@ if __name__ == "__main__":
     ]
     parser = argparse.ArgumentParser()
     parser.add_argument("binary", type=Path)
+    parser.add_argument('--screenshot', type=Path)
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
-        check(parser.parse_args().binary, Path(directory))
+        check(args.binary, Path(directory), args.screenshot)

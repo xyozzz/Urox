@@ -529,6 +529,31 @@ document.addEventListener(
       }
     });
 
+    const containerButton = document.getElementById("container-tab-button");
+    const containerMenu = document.getElementById("container-tab-menu");
+    containerButton.addEventListener("click", event => {
+      if (
+        PrivateBrowsingUtils.isWindowPrivate(window) ||
+        !Services.prefs.getBoolPref("privacy.userContext.enabled")
+      ) {
+        return;
+      }
+      containerMenu.openPopup(containerButton, "after_end", 0, 0, false, false, event);
+    });
+    containerMenu.addEventListener("popupshowing", event => {
+      createUserContextMenu(event, {
+        showDefaultTab: true,
+        containerSource: "container_indicator_menu",
+      });
+      const current = gBrowser.selectedTab.userContextId;
+      const item = containerMenu.querySelector(`[data-usercontextid="${current}"]`);
+      item?.setAttribute("aria-current", "true");
+      containerButton.setAttribute("aria-expanded", "true");
+    });
+    containerMenu.addEventListener("popuphidden", () => {
+      containerButton.setAttribute("aria-expanded", "false");
+    });
+
     const userContextIcons = document.getElementById("userContext-icons");
     userContextIcons.addEventListener("click", event => {
       if (event.button !== 0) {
