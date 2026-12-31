@@ -14,7 +14,12 @@ def verify(client):
     result = client.execute_script("""
         const { Services } = window;
         const prefs = Services.prefs;
+        const { Utils } = window.ChromeUtils.importESModule(
+          "resource://services-settings/Utils.sys.mjs"
+        );
         return {
+          packagedSettings: Utils.LOAD_DUMPS,
+          homeCache: prefs.getBoolPref("browser.startup.homepage.abouthome_cache.enabled"),
           name: Services.appinfo.name,
           id: Services.appinfo.ID,
           vendor: Services.appinfo.vendor,
@@ -29,6 +34,7 @@ def verify(client):
     print(result)
     assert result["name"] == NAME and result["vendor"] == NAME + " Project"
     assert result["id"] == "urox@xyozzz.github.io"
+    assert result["packagedSettings"] and not result["homeCache"]
     assert not result["recording"]
     assert not result["labs"] and result["fission"]
     assert not result["failures"], result["failures"]
@@ -96,8 +102,15 @@ def check(binary, home, screenshot):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     (profile / "user.js").write_text(f'user_pref("marionette.port", {port});\n')
-    env = dict(os.environ, HOME=str(home), MOZ_REMOTE_ALLOW_SYSTEM_ACCESS="1", XDG_CACHE_HOME=str(home / "cache"),
-               XDG_CONFIG_HOME=str(home / "config"), XDG_DATA_HOME=str(home / "data"))
+    env = dict(
+        os.environ,
+        HOME=str(home),
+        MOZ_REMOTE_ALLOW_SYSTEM_ACCESS="1",
+        MOZ_DISABLE_NONLOCAL_CONNECTIONS="1",
+        XDG_CACHE_HOME=str(home / "cache"),
+        XDG_CONFIG_HOME=str(home / "config"),
+        XDG_DATA_HOME=str(home / "data"),
+    )
     command = [binary.resolve(), "-no-remote", "-profile", profile,
                "--marionette", "about:robots"]
     with subprocess.Popen(command, env=env) as proc:
