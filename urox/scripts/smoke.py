@@ -129,7 +129,20 @@ def check_menu(client, screenshot):
     if screenshot:
         screenshot.with_suffix(".home.png").write_bytes(
             client.screenshot(format="binary", full=False))
-    print("Container selection passed")
+    from marionette_driver.keys import Keys
+    client.set_window_rect(width=520, height=620)
+    client.execute_script("""
+        window.Services.prefs.setIntPref("browser.display.document_color_use", 2);
+    """)
+    with client.using_context("content"):
+        wait.until(lambda c: c.execute_script("""
+            return matchMedia("(forced-colors: active)").matches &&
+                   document.documentElement.scrollWidth <= innerWidth;
+        """))
+        field = client.find_element("css selector", "input")
+        field.send_keys("local test", Keys.TAB)
+        assert client.execute_script("return document.activeElement.tagName == 'BUTTON'")
+    print("Container selection, narrow layout, high contrast and keyboard passed")
 
 
 def check(binary, home, screenshot):
