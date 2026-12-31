@@ -1,21 +1,44 @@
 {
   "manifest_version": 2,
-
   "browser_specific_settings": {
     "gecko": {
       "id": "firefox-compact-dark@mozilla.org"
     }
   },
-
   "name": "Dark",
   "description": "A theme with a dark color scheme.",
   "author": "Mozilla",
-  "version": "1.3.4",
-
-  "icons": { "32": "icon.svg" },
+  "version": "1.4",
+  "icons": {
+    "32": "icon.svg"
+  },
   "theme": {
     "properties": {
       "color_scheme": "dark"
+    },
+    "colors": {
+      "frame": "#000",
+      "frame_inactive": "#000",
+      "tab_background_text": "#a0a1a8",
+      "tab_selected": "#343335",
+      "tab_text": "#fff",
+      "tab_line": "transparent",
+      "toolbar": "#1b1b1c",
+      "toolbar_text": "#b4b4b8",
+      "icons": "#a0a1a8",
+      "toolbar_top_separator": "transparent",
+      "toolbar_bottom_separator": "transparent",
+      "toolbar_field": "#000",
+      "toolbar_field_text": "#fff",
+      "toolbar_field_border": "transparent",
+      "toolbar_field_focus": "#000",
+      "toolbar_field_text_focus": "#fff",
+      "toolbar_field_border_focus": "#6b6ff2",
+      "popup": "#222224",
+      "popup_text": "#fff",
+      "popup_border": "#3b3b3f",
+      "ntp_background": "#5b5c63",
+      "ntp_text": "#fff"
     }
   }
 }

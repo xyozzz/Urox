@@ -21,6 +21,8 @@ def generate():
     with (OUTPUT / "content/jar.mn").open("a") as jar:
         for ext in ("html", "css", "js"):
             jar.write(f"  content/branding/home.{ext} (/urox/start/home.{ext})\n")
+        for name in ("bookmark", "bookmark-filled"):
+            jar.write(f"  content/branding/{name}.svg (/urox/icons/{name}.svg)\n")
 
     build = (SOURCE / "moz.build").read_text()
     (OUTPUT / "moz.build").write_text(

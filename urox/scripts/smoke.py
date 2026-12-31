@@ -121,7 +121,7 @@ def check_menu(client, screenshot):
                 const form = document.querySelector("form");
                 return form.action == "https://duckduckgo.com/" &&
                        form.elements.q.type == "search" &&
-                       document.links.length == 3 &&
+                       document.links.length == 1 &&
                        document.querySelectorAll("img, iframe").length == 0 &&
                        performance.getEntriesByType("resource").every(r =>
                          !/^https?:/.test(r.name));

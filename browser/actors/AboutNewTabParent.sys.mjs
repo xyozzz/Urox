@@ -61,17 +61,57 @@ export class AboutNewTabParent extends JSWindowActorParent {
     }
   }
 
-  async receiveMessage(message) {
-    if (Services.prefs.getBoolPref("urox.localStart", false)) {
-      if (message.name == "GetLocalBlockCount" &&
-          !this.browsingContext.usePrivateBrowsing &&
-          this.browsingContext == this.browsingContext.top) {
+  /**
+   * Keep only valid web shortcuts. The list comes from a content process.
+   */
+  parseSites(json) {
+    try {
+      return JSON.parse(json)
+        .slice(0, 12)
+        .map(({ name, url }) => ({
+          name: String(name).slice(0, 40),
+          url: URL.parse(String(url).slice(0, 2000)),
+        }))
+        .filter(({ url }) => ["http:", "https:"].includes(url?.protocol))
+        .map(({ name, url }) => ({ name, url: url.href }));
+    } catch {
+      return [];
+    }
+  }
+
+  async receiveLocalStart(message) {
+    if (this.browsingContext != this.browsingContext.top) {
+      return undefined;
+    }
+    const isPrivate = this.browsingContext.usePrivateBrowsing;
+    switch (message.name) {
+      case "GetLocalStart": {
         const db = Cc["@mozilla.org/tracking-db-service;1"].getService(
           Ci.nsITrackingDBService
         );
-        return (await db.sumAllEvents()) ?? 0;
+        return {
+          sites: this.parseSites(Services.prefs.getStringPref("urox.sites", "[]")),
+          blocked: isPrivate ? null : ((await db.sumAllEvents()) ?? 0),
+        };
       }
-      return undefined;
+      case "UroxSaveSites":
+        if (!isPrivate) {
+          Services.prefs.setStringPref(
+            "urox.sites",
+            JSON.stringify(this.parseSites(message.data))
+          );
+        }
+        break;
+      case "UroxSettings":
+        this.browsingContext.topChromeWindow?.openPreferences();
+        break;
+    }
+    return undefined;
+  }
+
+  async receiveMessage(message) {
+    if (Services.prefs.getBoolPref("urox.localStart", false)) {
+      return this.receiveLocalStart(message);
     }
     switch (message.name) {
       case "AboutNewTabVisible":

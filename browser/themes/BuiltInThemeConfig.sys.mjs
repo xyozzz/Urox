@@ -32,7 +32,7 @@ export const BuiltInThemeConfig = new Map([
   [
     "firefox-compact-dark@mozilla.org",
     {
-      version: "1.3.4",
+      version: "1.4",
       path: "resource://builtin-themes/dark/",
       inApp: true,
     },

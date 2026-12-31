@@ -37,18 +37,31 @@ XPCOMUtils.defineLazyPreferenceGetter(
 let gNextPortID = 0;
 
 export class AboutNewTabChild extends RemotePageChild {
+  async handleLocalStart(event) {
+    if (event.type == "DOMDocElementInserted") {
+      // The page script is untrusted, so opt in to its events.
+      for (const name of ["UroxSaveSites", "UroxSettings"]) {
+        this.document.addEventListener(
+          name,
+          e => this.sendAsyncMessage(name, e.detail),
+          false,
+          true
+        );
+      }
+    } else if (event.type == "pageshow") {
+      const data = await this.sendQuery("GetLocalStart");
+      const win = this.contentWindow;
+      if (data && win) {
+        this.document.dispatchEvent(
+          new win.CustomEvent("UroxData", { detail: JSON.stringify(data) })
+        );
+      }
+    }
+  }
+
   async handleEvent(event) {
     if (Services.prefs.getBoolPref("urox.localStart", false)) {
-      if (event.type == "pageshow" && !PrivateBrowsingUtils.isContentWindowPrivate(this.contentWindow)) {
-        const count = this.document.getElementById("count");
-        if (count) {
-          const total = await this.sendQuery("GetLocalBlockCount");
-          if (Number.isSafeInteger(total)) {
-            count.textContent = total.toLocaleString();
-            count.parentNode.hidden = false;
-          }
-        }
-      }
+      await this.handleLocalStart(event);
       return;
     }
     if (event.type == "DOMDocElementInserted") {

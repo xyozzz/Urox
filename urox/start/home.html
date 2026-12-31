@@ -11,21 +11,34 @@
   <script defer src="chrome://branding/content/home.js"></script>
 </head>
 <body>
+  <time></time>
   <main>
-    <time></time>
-    <div id="date"></div>
-    <form action="https://duckduckgo.com/" method="get" role="search" autocomplete="off">
+    <nav aria-label="Shortcuts">
+      <button id="add" type="button"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg></span>Add site</button>
+    </nav>
+    <form id="search" action="https://duckduckgo.com/" method="get" role="search" autocomplete="off">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
       <input type="search" name="q" required pattern=".*\S.*" aria-label="Search DuckDuckGo"
-             placeholder="Search DuckDuckGo" spellcheck="false">
-      <button aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+             placeholder="Search the web" spellcheck="false">
     </form>
-    <nav aria-label="Shortcuts">
-      <a href="https://www.wikipedia.org/"><span aria-hidden="true">W</span>Wikipedia</a>
-      <a href="https://github.com/"><span aria-hidden="true">&lt;/&gt;</span>GitHub</a>
-      <a href="https://www.openstreetmap.org/"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg></span>Maps</a>
-    </nav>
-    <p hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5ZM8 11l3 3 5-5"/></svg><strong id="count"></strong> tracking events blocked</p>
   </main>
+  <button id="settings" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M10 2.5h4l.6 2.7 1.8 1 2.6-.8 2 3.4-2 1.9v2.6l2 1.9-2 3.4-2.6-.8-1.8 1-.6 2.7h-4l-.6-2.7-1.8-1-2.6.8-2-3.4 2-1.9v-2.6l-2-1.9 2-3.4 2.6.8 1.8-1Z"/></svg></button>
+  <section id="stats" aria-label="Stats" hidden>
+    <h2>STATS</h2>
+    <dl>
+      <div><dd id="count"></dd><dt>Trackers &amp; ads blocked</dt></div>
+      <div><dd><b id="data"></b> <small id="data-unit"></small></dd><dt>Bandwidth saved (est.)</dt></div>
+      <div><dd><b id="saved"></b> <small id="saved-unit"></small></dd><dt>Time saved (est.)</dt></div>
+    </dl>
+  </section>
+  <dialog aria-labelledby="dialog-title">
+    <form method="dialog" autocomplete="off">
+      <h2 id="dialog-title">Add site</h2>
+      <label>Name <input id="site-name" maxlength="40" required></label>
+      <label>Address <input id="site-url" maxlength="2000" required placeholder="example.com" spellcheck="false"></label>
+      <p id="site-error" role="alert"></p>
+      <div><button id="cancel" type="button">Cancel</button><button type="submit">Add</button></div>
+    </form>
+  </dialog>
 </body>
 </html>
