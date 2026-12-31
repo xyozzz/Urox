@@ -219,6 +219,18 @@ def typed(client, url):
     chrome(client, "window.openTrustedLinkIn(arguments[0], 'current')", url)
 
 
+def settled(client, identity, origin, permission):
+    """Wait for every record to go. Cleanup runs twice, ten seconds apart."""
+    start = time.monotonic()
+    while True:
+        left = state(client, identity, origin, permission)
+        waited = round(time.monotonic() - start, 1)
+        if not any(left.values()) or waited > 20:
+            print("records", left, "after", waited, "s", flush=True)
+            return left
+        time.sleep(0.5)
+
+
 def tabs(client):
     return chrome(client, """
         return window.gBrowser.tabs.map(
@@ -314,7 +326,7 @@ def routes(binary, server):
         Wait(client, timeout=20).until(lambda c: a not in temporaries(c))
         time.sleep(2)
         left = [p.name for p in storage.glob(f"*userContextId={a}*")]
-        gone = state(client, a, first.rsplit("/", 1)[0], server.tokens["permission"])
+        gone = settled(client, a, first.rsplit("/", 1)[0], server.tokens["permission"])
         print("closed", gone, "storage", left)
         assert not left and not any(gone.values())
         names = Path(f"/proc/{pid}/root/tmp/urox/profile/containers.json")
@@ -390,8 +402,7 @@ def exercise(binary, server, kill):
                 client.switch_to_window(first)
                 client.close()
                 client.switch_to_window(second)
-                time.sleep(3)
-                cleared = state(client, initial, origin, tokens["permission"])
+                cleared = settled(client, initial, origin, tokens["permission"])
                 print("closed", cleared, "residue", scan(root, tokens))
                 assert "sibling=alive" in client.execute_script("return document.cookie")
                 print("sibling intact")
@@ -420,26 +431,23 @@ def exercise(binary, server, kill):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
+    parser.add_argument("--case", choices=("routes", "close", "kill"), action="append")
     args = parser.parse_args()
+    failed = []
     with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        failed = []
-        print("CASE routes", flush=True)
-        try:
-            routes(args.binary, server)
-        except Exception:
-            import traceback
-            traceback.print_exc()
-            failed.append("routes")
-        for case in (False, True):
-            print("CASE", "kill" if case else "close", flush=True)
+        for case in args.case or ("routes", "close", "kill"):
+            print("CASE", case, flush=True)
             try:
-                exercise(args.binary, server, case)
+                if case == "routes":
+                    routes(args.binary, server)
+                else:
+                    exercise(args.binary, server, case == "kill")
             except Exception:
                 import traceback
                 traceback.print_exc()
                 failed.append(case)
         server.shutdown()
-        if failed:
-            sys.exit("Canary failure")
-        print("Logical cleanup and restart assertions passed. Review reported residue.")
+    if failed:
+        sys.exit(f"Canary failure: {failed}")
+    print("Assertions passed. Review reported residue.")
