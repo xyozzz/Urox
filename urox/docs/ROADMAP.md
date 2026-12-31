@@ -1,4 +1,24 @@
-# Delivery gates
+# Urox 164 delivery gates
+
+## Upstream tracking
+
+Start at 164.0a1 (`9daa6d541590e6429e0c7479999f485ef509bc89`). The [official release calendar](https://whattrainisitnow.com/calendar/) and [164 schedule](https://whattrainisitnow.com/release/?version=164) checked on 31 December 2026 give these provisional dates.
+
+| Date | Action |
+| --- | --- |
+| 3 December 2026 | Nightly cycle started. Merge upstream main approximately weekly while its version is 164. |
+| 7 January 2027 | Expected beta merge. Follow upstream beta once it carries 164. Exclude main as soon as it advances to 165. |
+| 19 January 2027 | Last scheduled beta. Watch for promotion to the release branch after this build. |
+| 26 January 2027 | Expected stable release. Follow upstream release for 164 and take every security point release, including emergency updates. |
+| 2 February 2027 | Scheduled maintenance window. Check actual shipped versions and advisories even outside this window. |
+
+Select by upstream version and ancestry. A date alone never authorizes a branch transition. If no branch carries 164, pause for review. Keep upstream fetch-only. Leave origin/main untouched pending explicit approval. Use an integration branch and a draft PR, with no force pushes. Do not distribute or use real accounts before a supported release, implementation and independent review.
+
+After each merge build locally and run the GUI smoke test and `python3 urox/scripts/isolation.py`. The latter runs upstream xpcshell coverage of subdomain matching and browser tests for direct and redirected referrer suppression, cookie selection and service-worker control after redirects. A missing suite, skipped file or failure blocks acceptance. The upstream browser tests explicitly enable navigation switching. Verify its effective Urox default separately at each promotion.
+
+## Progress
+
+The Linux desktop prototype is in draft PR #1. Early artifact timings used different startup content. Native compilation and the isolation regression gate precede the interface comparison. Temporary storage is approved ahead of update work. Saved storage and key handling remain design-only.
 
 | Phase | Change | Evidence required |
 | --- | --- | --- |
@@ -13,4 +33,4 @@
 | 8 | Breach alerts and local classifier | Mock range and email requests, assert exact transmitted fields and consent. Test rules offline, signed updates, broken-site exceptions and stale-list recovery. |
 | 9 | AArch64 Linux cross-build and release qualification | Verify target ELF and run on a Pi and older ThinkPad. Compare paired cold and warm workloads with sandbox and site isolation verified, test upgrades and emergency patches. |
 
-No real accounts until implementation and independent review. Approval is required before phase 3 or any storage or encryption implementation.
+Proceed through the temporary-storage tests and key design review before seeking further implementation approval.

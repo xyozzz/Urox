@@ -1,4 +1,4 @@
-"""Run with mach python against the Linux artifact launcher."""
+"""Run with mach python against the Linux browser binary or artifact launcher."""
 import argparse
 import os
 from pathlib import Path
@@ -20,6 +20,9 @@ def verify(client):
         return {
           packagedSettings: Utils.LOAD_DUMPS,
           homeCache: prefs.getBoolPref("browser.startup.homepage.abouthome_cache.enabled"),
+          siteRouting: prefs.getBoolPref("privacy.containers.switchDuringNavigation.enabled"),
+          contentSandbox: window.Cc["@mozilla.org/sandbox/sandbox-settings;1"]
+            .getService(window.Ci.mozISandboxSettings).effectiveContentSandboxLevel,
           name: Services.appinfo.name,
           id: Services.appinfo.ID,
           vendor: Services.appinfo.vendor,
@@ -35,6 +38,7 @@ def verify(client):
     assert result["name"] == NAME and result["vendor"] == NAME + " Project"
     assert result["id"] == "urox@xyozzz.github.io"
     assert result["packagedSettings"] and not result["homeCache"]
+    assert result["siteRouting"] and result["contentSandbox"] > 0
     assert not result["recording"]
     assert not result["labs"] and result["fission"]
     assert not result["failures"], result["failures"]

@@ -1,3 +1,6 @@
+// Keep assigned-site routing active across channel transitions.
+pref("privacy.containers.switchDuringNavigation.enabled", true);
+
 // Data submission, usage reporting, local telemetry archives and experiments.
 pref("datareporting.policy.dataSubmissionEnabled", false, locked);
 pref("datareporting.healthreport.uploadEnabled", false, locked);

@@ -4,7 +4,7 @@ Source survey for 164.0a1, 9daa6d541590e6429e0c7479999f485ef509bc89. Paths are r
 
 ## Upstream strategy
 
-Keep main for this prototype. For distribution choose the supported **release** line with every point and emergency release. Main has ongoing integration churn. ESR reduces rebases and receives security backports but can lack the new identity, classifier and storage primitives surveyed here. Recheck coverage on the chosen release before porting. Require explicit approval for that move. Monitor [security advisories](https://www.mozilla.org/security/known-vulnerabilities/firefox/) and [ESR maintenance](https://support.mozilla.org/en-US/kb/firefox-esr-release-cycle). Automate upstream diffs, build and smoke tests for each tag, record time to patched binaries and block distribution when behind.
+Follow the [164 roadmap](ROADMAP.md) through main, beta and supported release. Monitor [security advisories](https://www.mozilla.org/security/known-vulnerabilities/firefox/) and take every security point release. Record time to patched binaries and block distribution when behind.
 
 ## Desktop and identities
 
