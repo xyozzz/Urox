@@ -37,3 +37,36 @@ Three separate fresh homes and profiles per variant, headless, ordinary OS cache
 | Upstream 2 | 811.4 | 24 | 3.78 | 629.6 |
 | Upstream 3 | 769.7 | 14 | 3.78 | 639.5 |
 | Upstream median | 811.4 | 20 | 3.78 | 639.5 |
+| Desktop 1 | 706.1 | 15 | 0.70 | 490.9 |
+| Desktop 2 | 745.3 | 14 | 0.90 | 485.4 |
+| Desktop 3 | 725.9 | 15 | 0.60 | 485.7 |
+| Desktop median | 725.9 | 15 | 0.70 | 485.7 |
+
+## Branded desktop build
+
+Run from the same shell in the separate worktree after the upstream run. The commands below reproduce the final variant using its committed source. During development the modified files were staged in this worktree incrementally, then matched against the desktop commit. Use the launcher produced by the last Python command. The product name lives in scripts/brand.py. The Linux artifact still ships with upstream native defaults compiled in, so the launcher uses the supported -app path with locally generated application metadata. A full native build and installer branding audit are pending.
+
+```bash
+git switch --detach urox/desktop
+python3 browser-project/scripts/brand.py
+cat > ../desktop.mozconfig <<'EOF'
+ac_add_options --enable-artifact-builds
+ac_add_options --disable-artifact-build-symbols
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/../desktop
+mk_add_options MOZ_MAKE_FLAGS=-j4
+. "$topsrcdir/browser-project/branding/mozconfig"
+EOF
+export MOZCONFIG="$BUILD/desktop.mozconfig"
+./mach build -j4 > ../desktop.log 2>&1
+binary="$(python3 browser-project/scripts/artifact_launcher.py ../desktop)"
+./mach python browser-project/scripts/smoke.py "$binary" --screenshot ../ui.png
+TMPDIR="$BUILD/profiles" python3 "$PROJECT/scripts/measure.py" "$binary" > ../desktop.jsonl 2> ../desktop.stderr
+```
+
+The UI smoke test uses the in-tree Marionette driver and enables privileged automation only in the disposable test process. It checks name, vendor, Fission, recording flags, locked preferences, Labs policy, button visibility and position, icon outline, new-tab identity, current selection and create/manage entries. Choosing a container opens a new tab. The original page stays in its original context. Verify the presence of container controls on a regular page, since the bookmark star can be hidden on empty pages. The screenshot's striped URL bar indicates automation.
+
+The tests exposed a request for experiment recipes with studies disabled. The desktop now uses the existing UserMessaging policy to disable Labs. This can display a managed-browser indicator. Remote rollout delivery is also off, so incident response must track urgent mitigations separately. A toolbar onboarding badge requested missing session metadata with recording disabled. Disabling promotional message providers removed that observed error. The built-in feed produced an empty root during an exploratory new-tab test. This phase explicitly defaults to empty startup and new-tab surfaces pending the local page.
+
+Observed warnings included a missing search icon attachment, startup cache interruption during test teardown and upstream Python and Sass warnings. An early UI test assumed the star stayed first in document order. Runtime placement moves it. The final test checks adjacency on either side, uses native menu activation and follows the new tab explicitly. The browser reported pending update processing suppressed under automation. No end-to-end update, certificate revocation, Safe Browsing, network egress, private-window, full upstream test suite, ARM cross-build, Pi or ThinkPad validation was performed. The artifact setup reported no Google Safe Browsing API key. Verify upstream service access and release credentials before distribution.
+
+The baseline ran first, followed by the desktop build with a warmer filesystem cache and different startup content. Treat both as compatibility smoke data. Measurements do not isolate individual causes. The project mount had about 86 GiB free after both builds.
