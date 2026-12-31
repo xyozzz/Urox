@@ -3,6 +3,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 const SAVE_DELAY_MS = 1500;
+const VOLATILE_PROFILE = "/tmp/urox/profile";
+const SWEEP_MS = 1000;
+const RECLEAR_MS = 10000;
+const UNUSED_MS = 120000;
 const CONTEXTUAL_IDENTITY_ENABLED_PREF = "privacy.userContext.enabled";
 
 // Canonical container colors and icons live in the fxcontainers component.
@@ -57,6 +61,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustFxcontainers.sys.mjs",
   latestVersion:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustFxcontainers.sys.mjs",
+  setTimeout: "resource://gre/modules/Timer.sys.mjs",
   normalizeSite:
     "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustFxcontainers.sys.mjs",
   resolveColor:
@@ -112,6 +117,7 @@ _ContextualIdentityService.prototype = {
 
   init(path) {
     this._path = path;
+    this._temporary = new Map();
 
     Services.prefs.addObserver(CONTEXTUAL_IDENTITY_ENABLED_PREF, this);
 
@@ -216,6 +222,7 @@ _ContextualIdentityService.prototype = {
         })
       : null;
 
+    this._temporary.clear();
     this._store?.unsetCallback();
     this._store = null;
     this._openStore(null);
@@ -276,7 +283,15 @@ _ContextualIdentityService.prototype = {
     this._saver = null;
     this._saverCallback = null;
 
-    return IOUtils.write(this._path, this._store.serialize(), {
+    let data = this._store.serialize();
+    if (this._temporary.size) {
+      const json = JSON.parse(new TextDecoder().decode(data));
+      json.identities = json.identities.filter(
+        identity => !this._temporary.has(identity.userContextId)
+      );
+      data = new TextEncoder().encode(JSON.stringify(json));
+    }
+    return IOUtils.write(this._path, data, {
       tmpPath: this._path + ".tmp",
     });
   },
@@ -481,7 +496,8 @@ _ContextualIdentityService.prototype = {
       );
     }
 
-    if (!this.getPublicIdentityFromId(userContextId)) {
+    if (this._temporary.has(Number(userContextId)) ||
+        !this.getPublicIdentityFromId(userContextId)) {
       throw new Error(
         `Cannot associate a site to unknown container ${userContextId}`
       );
@@ -614,24 +630,164 @@ _ContextualIdentityService.prototype = {
     return this.getSiteAssociation(host);
   },
 
-  containerForNavigation(uri, baselineUserContextId) {
+  // Temporary containers. They exist only in a profile held in memory, and are
+  // removed with their data once their last tab closes.
+
+  get temporaryMode() {
+    this._volatile ??=
+      Services.env.get("UROX_VOLATILE_PROFILE") == "1" &&
+      Services.dirsvc.get("ProfD", Ci.nsIFile).path == VOLATILE_PROFILE;
+    return this._volatile && Services.prefs.getBoolPref("urox.temporary", false);
+  },
+
+  _siteOf(uri) {
+    if (!uri?.schemeIs("http") && !uri?.schemeIs("https")) {
+      return null;
+    }
+    try {
+      return Services.eTLD.getBaseDomain(uri);
+    } catch {
+      // IP addresses and single-label hosts have no base domain.
+      return uri.asciiHost;
+    }
+  },
+
+  newTemporaryContext(uri = null) {
+    const id = this.create("Temporary", "briefcase", "green").userContextId;
+    this._trackTemporary(id, uri);
+    return id;
+  },
+
+  _trackTemporary(id, uri) {
+    this._temporary.set(id, {
+      site: this._siteOf(uri),
+      created: Date.now(),
+      used: false,
+      empty: 0,
+    });
+    this._sweepSoon();
+  },
+
+  /**
+   * Whether `uri` may load in this container. A temporary container belongs to
+   * the first site it loads.
+   */
+  _claim(id, uri) {
+    const entry = this._temporary.get(id);
+    const site = this._siteOf(uri);
+    if (!entry || !site) {
+      return true;
+    }
+    entry.site ??= site;
+    return entry.site == site;
+  },
+
+  /**
+   * The container for a new tab or window which has no script connection to the
+   * page that opened it. `id` is the container it would inherit.
+   */
+  contextForNewTab(id, uri) {
+    if (!id) {
+      return this.newTemporaryContext(uri);
+    }
+    if (!this._temporary.has(id) && !this.getPublicIdentityFromId(id)) {
+      // Its data was already cleared, but a late load still refers to it.
+      this._trackTemporary(id, uri);
+    }
+    const startPage =
+      uri?.schemeIs("about") && ["newtab", "home"].includes(uri.filePath);
+    if (this._temporary.has(id) && (startPage || !this._claim(id, uri))) {
+      return this.newTemporaryContext(uri);
+    }
+    return id;
+  },
+
+  releaseTemporaryContext(id) {
+    const entry = this._temporary.get(id);
+    if (entry) {
+      entry.used = true;
+      this._sweepSoon();
+    }
+  },
+
+  _sweepSoon() {
+    this._sweepTimer ??= lazy.setTimeout(() => {
+      this._sweepTimer = null;
+      this._sweepTemporary();
+    }, SWEEP_MS);
+  },
+
+  /**
+   * Remove unused temporary containers. This also covers loads which allocate a
+   * container and never get a tab, such as downloads and cancelled loads.
+   */
+  _sweepTemporary() {
+    if (!this._temporary.size) {
+      return;
+    }
+    const windows = [...Services.wm.getEnumerator("navigator:browser")];
+    // A window that is still opening may be about to use any container.
+    const opening = windows.some(win => !win.closed && !win.gBrowser);
+    for (const [id, entry] of this._temporary) {
+      if (this.countContainerTabs(id)) {
+        entry.used = true;
+        entry.empty = 0;
+      } else if (
+        !opening &&
+        (entry.used || Date.now() - entry.created > UNUSED_MS) &&
+        // Skip one pass, so that the closing page has stopped.
+        ++entry.empty > 1
+      ) {
+        this._temporary.delete(id);
+        this.remove(id);
+        this._clearTemporaryData(id);
+        // Clear again for writes that were still in flight.
+        lazy.setTimeout(() => {
+          if (!this._temporary.has(id)) {
+            this._clearTemporaryData(id);
+          }
+        }, RECLEAR_MS);
+      }
+    }
+    if (this._temporary.size) {
+      this._sweepSoon();
+    }
+  },
+
+  _clearTemporaryData(userContextId) {
+    Services.clearData.deleteDataFromOriginAttributesPattern(
+      { userContextId },
+      failed => {
+        if (failed) {
+          console.error(`Temporary container data not cleared: ${failed}`);
+        }
+      }
+    );
+  },
+
+  containerForNavigation(uri, baselineUserContextId, userInitiated) {
     let host;
     try {
       host = uri.asciiHost;
-    } catch (e) {
+    } catch {
+      return baselineUserContextId;
+    }
+    if (!host) {
       return baselineUserContextId;
     }
 
-    try {
-      let policyContainer = Services.policies?.getContainerForURI(uri);
-      if (policyContainer) {
-        return policyContainer;
-      }
-    } catch (e) {}
-
     this.ensureDataReady();
 
-    return this._store.lookupSiteAssociation(host) || baselineUserContextId;
+    const assigned = this._store.lookupSiteAssociation(host);
+    if (assigned || !this.temporaryMode) {
+      return assigned || baselineUserContextId;
+    }
+    // Links and redirects stay together, so that signing in keeps working.
+    const fits = baselineUserContextId && this._claim(baselineUserContextId, uri);
+    if (userInitiated && !fits) {
+      return this.newTemporaryContext(uri);
+    }
+    return baselineUserContextId;
   },
 
   getIdentityObserverOutput(identity) {
@@ -755,6 +911,7 @@ _ContextualIdentityService.prototype = {
     return Cu.cloneInto(
       this._store
         .publicIdentities()
+        .filter(container => !this._temporary.has(container.userContextId))
         .map(container => this._toIdentity(container)),
       {}
     );

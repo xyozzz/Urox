@@ -44,6 +44,13 @@ def command(binary, port=None):
         raise SystemExit("Volatile sessions require bubblewrap")
     binary = str(Path(binary).resolve(strict=True))
     home = str(Path.home())
+    runtime = f"/run/user/{os.getuid()}"
+    sockets = ["pulse", "pipewire-0"]
+    display = os.environ.get("WAYLAND_DISPLAY", "")
+    if re.fullmatch(r"wayland-[0-9]+", display):
+        sockets.append(display)
+    elif not port:
+        raise SystemExit("Volatile sessions require Wayland")
     # One new mount namespace and PID namespace per launch. Never bind an
     # existing profile as the writable home. No fallback on setup failure.
     result = [
@@ -52,6 +59,10 @@ def command(binary, port=None):
         "--dev-bind-try", "/dev/dri", "/dev/dri",
         "--tmpfs", home, "--size", str(2 * 1024**3), "--tmpfs", "/tmp",
         "--perms", "0700", "--dir", ROOT, "--dir", PROFILE, "--chdir", ROOT,
+        "--tmpfs", runtime, "--setenv", "GSETTINGS_BACKEND", "memory",
+        # Keep desktop services out of reach: they can write to the real disk.
+        "--setenv", "DBUS_SESSION_BUS_ADDRESS", "disabled:",
+        "--setenv", "MOZ_ENABLE_WAYLAND", "1",
         "--setenv", "HOME", ROOT, "--setenv", "TMPDIR", ROOT,
         "--setenv", "UROX_VOLATILE_PROFILE", "1",
         "--setenv", "MOZ_CRASHREPORTER_DISABLE", "1",
@@ -59,8 +70,11 @@ def command(binary, port=None):
     for name in ("CACHE", "CONFIG", "DATA", "STATE"):
         result.extend(["--setenv", "XDG_" + name + "_HOME", ROOT + "/" + name.lower()])
     for name in ("MOZ_LOG", "MOZ_LOG_FILE", "MOZ_PROFILE", "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS",
-                 "MOZ_MARIONETTE", "MOZ_PROFILER_STARTUP", "SSLKEYLOGFILE"):
+                 "MOZ_MARIONETTE", "MOZ_PROFILER_STARTUP", "SSLKEYLOGFILE",
+                 "DISPLAY", "XAUTHORITY", "GTK_USE_PORTAL"):
         result.extend(["--unsetenv", name])
+    for name in sockets:
+        result.extend(["--ro-bind-try", f"{runtime}/{name}", f"{runtime}/{name}"])
     return [*result, "--", "/usr/bin/python3", "-I", str(Path(__file__).resolve()),
             binary, "--inside", str(port or 0)]
 

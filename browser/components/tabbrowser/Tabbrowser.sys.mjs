@@ -1003,6 +1003,14 @@ export class Tabbrowser {
       userContextId = openWindowInfo.originAttributes.userContextId;
     }
 
+    if (
+      !userContextId &&
+      !openWindowInfo &&
+      lazy.ContextualIdentityService.temporaryMode &&
+      !lazy.PrivateBrowsingUtils.isWindowPrivate(this.documentGlobal)
+    ) {
+      userContextId = lazy.ContextualIdentityService.newTemporaryContext();
+    }
     let remoteTypeOptions = { window: this.documentGlobal, userContextId };
     if (triggeringRemoteType) {
       // NOTE: We intentionally don't allow setting preferredRemoteType to
@@ -4771,6 +4779,18 @@ export class Tabbrowser {
     // with bug 1818777.
     ({ uriString } = uriInfo);
 
+    // Popups keep the container of the page that opened them.
+    if (
+      !openWindowInfo &&
+      lazy.ContextualIdentityService.temporaryMode &&
+      !lazy.PrivateBrowsingUtils.isWindowPrivate(this.documentGlobal)
+    ) {
+      userContextId = lazy.ContextualIdentityService.contextForNewTab(
+        userContextId ?? openerTab?.userContextId ?? 0,
+        uri
+      );
+    }
+
     let usingPreloadedContent = false;
     let b, t;
 
@@ -4864,6 +4884,7 @@ export class Tabbrowser {
       console.error("Failed to create tab");
       console.error(e);
       t?.remove();
+      lazy.ContextualIdentityService.releaseTemporaryContext(userContextId);
       if (t?.linkedBrowser) {
         Tabbrowser.#tabFilters.delete(t);
         Tabbrowser.#tabListeners.delete(t);
@@ -8053,8 +8074,12 @@ export class Tabbrowser {
     }
 
     // Remove the tab ...
+    const closingContext = aTab.userContextId;
     aTab.remove();
     this.tabContainer._invalidateCachedTabs();
+    if (closingContext) {
+      lazy.ContextualIdentityService.releaseTemporaryContext(closingContext);
+    }
 
     // ... and fix up the _index properties immediately.
     for (let i = aTab.index; i < this.tabs.length; i++) {
@@ -11657,6 +11682,11 @@ export class Tabbrowser {
       () => {
         for (let tab of this.tabs) {
           tab.unregisterAudibleChangeHandler();
+          if (tab.userContextId) {
+            lazy.ContextualIdentityService.releaseTemporaryContext(
+              tab.userContextId
+            );
+          }
         }
       },
       { once: true }

@@ -1,5 +1,7 @@
 // Keep assigned-site routing active across channel transitions.
 pref("privacy.containers.switchDuringNavigation.enabled", true);
+// Upstream separates site permissions by container only in Nightly.
+pref("permissions.isolateBy.userContext", true, locked);
 
 // Data submission, usage reporting, local telemetry archives and experiments.
 pref("datareporting.policy.dataSubmissionEnabled", false, locked);

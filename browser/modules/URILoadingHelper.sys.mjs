@@ -11,6 +11,8 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  ContextualIdentityService:
+    "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   UrlbarSession: "moz-src:///browser/components/urlbar/UrlbarSession.sys.mjs",
 });
 
@@ -188,6 +190,12 @@ function openInWindow(url, params, sourceWindow) {
   var userContextIdSupports = Cc[
     "@mozilla.org/supports-PRUint32;1"
   ].createInstance(Ci.nsISupportsPRUint32);
+  if (lazy.ContextualIdentityService.temporaryMode && !params.private) {
+    userContextId = lazy.ContextualIdentityService.contextForNewTab(
+      userContextId ?? 0,
+      URL.parse(url)?.URI ?? null
+    );
+  }
   userContextIdSupports.data = userContextId;
 
   sa.appendElement(wuri);

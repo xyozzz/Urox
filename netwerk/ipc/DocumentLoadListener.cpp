@@ -863,16 +863,17 @@ static Result<SessionHistoryEntry*, const char*> ValidateHistoryLoad(
 // must keep the container it already has.
 static Maybe<uint32_t> SelectContainerForNavigation(
     nsIURI* aURI, CanonicalBrowsingContext* aContext,
-    uint32_t aBaselineContainer) {
+    uint32_t aBaselineContainer, bool aUserInitiated = false) {
   if (!StaticPrefs::privacy_containers_switchDuringNavigation_enabled()) {
     return Nothing();
   }
 
   // Switching moves the load to another tab, leaving this one behind: a context
   // entangled with others through its group (opener, openees, named targets)
-  // would keep being referenced while no longer doing the navigation.
+  // would keep being referenced while no longer doing the navigation. A page
+  // must not use that to hold on to an address the user enters.
   if (!aContext || !aContext->IsTopContent() ||
-      aContext->Group()->Toplevels().Length() != 1) {
+      (!aUserInitiated && aContext->Group()->Toplevels().Length() != 1)) {
     return Nothing();
   }
 
@@ -910,7 +911,7 @@ static Maybe<uint32_t> SelectContainerForNavigation(
 
   uint32_t targetContainer = aBaselineContainer;
   if (NS_WARN_IF(NS_FAILED(siteContainers->ContainerForNavigation(
-          aURI, aBaselineContainer, &targetContainer)))) {
+          aURI, aBaselineContainer, aUserInitiated, &targetContainer)))) {
     return Nothing();
   }
 
@@ -1052,8 +1053,14 @@ auto DocumentLoadListener::Open(nsDocShellLoadState* aLoadState,
   }
 
   if (!aLoadState->LoadIsFromSessionHistory()) {
-    Maybe<uint32_t> targetUserContextId = SelectContainerForNavigation(
-        aLoadState->URI(), documentContext, attrs.mUserContextId);
+    // Loads from the browser itself or its start page, as opposed to a website.
+    nsIPrincipal* triggering = aLoadState->TriggeringPrincipal();
+    bool userInitiated =
+        triggering && !aLoadState->PostDataStream() &&
+        (triggering->IsSystemPrincipal() || triggering->SchemeIs("about"));
+    Maybe<uint32_t> targetUserContextId =
+        SelectContainerForNavigation(aLoadState->URI(), documentContext,
+                                     attrs.mUserContextId, userInitiated);
     if (targetUserContextId && *targetUserContextId != attrs.mUserContextId) {
       attrs.mUserContextId = *targetUserContextId;
       mSwitchedContainer = true;

@@ -11,7 +11,7 @@ interface nsIURI;
  * by ContextualIdentityService. Used by the networking code to decide, before
  * a channel is created, which container a top-level navigation should load in.
  */
-[scriptable, uuid(f13cdd21-71ab-4644-b43e-2d8a97bea774)]
+[scriptable, uuid(b0cf1bb6-fc65-4f64-9029-a1d7ac254e49)]
 interface nsISiteContainerService : nsISupports {
   /**
    * The userContextId of the container the given host is bound to, or 0 if the
@@ -27,7 +27,8 @@ interface nsISiteContainerService : nsISupports {
    * aBaselineUserContextId.
    */
   unsigned long containerForNavigation(in nsIURI aURI,
-                                       in unsigned long aBaselineUserContextId);
+                                       in unsigned long aBaselineUserContextId,
+                                       [optional] in boolean aUserInitiated);
 
   /**
    * The userContextIds of the containers shown to the user. Loads the
